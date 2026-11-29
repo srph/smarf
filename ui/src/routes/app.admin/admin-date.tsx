@@ -1,6 +1,6 @@
 import React from 'react'
 import { Tooltip } from '~/src/components/tooltip/tooltip'
-import { formatDateTimeGmt8, formatDaysAgoGmt8 } from '~/src/utils/formatter'
+import { formatDateTimeGmt8, formatAgo } from '~/src/utils/formatter'
 
 interface Props {
   time: string
@@ -10,7 +10,7 @@ interface Props {
 const AdminDate: React.FC<Props> = ({ time }) => (
   <Tooltip label={formatDateTimeGmt8(time)}>
     <time dateTime={time} className="cursor-default">
-      {formatDaysAgoGmt8(time)}
+      {formatAgo(time)}
     </time>
   </Tooltip>
 )

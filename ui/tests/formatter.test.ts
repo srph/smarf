@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { formatDateTimeGmt8, formatDaysAgoGmt8, formatTimeAgo } from '~/src/utils/formatter'
+import { formatDateTimeGmt8, formatAgo, formatElapsed } from '~/src/utils/formatter'
 
 // 9:00 on Nov 29, 2026 in GMT+8.
 const NOW = new Date('2026-11-29T01:00:00Z')
 
-describe('formatDaysAgoGmt8', () => {
+describe('formatAgo', () => {
   it.each([
     ['2026-11-29T00:00:00Z', 'Today'],
     // 7:59 on Nov 29 in GMT+8, though it's still Nov 28 in UTC.
@@ -20,7 +20,7 @@ describe('formatDaysAgoGmt8', () => {
     ['2025-11-29T01:00:00Z', '1y ago'],
     ['2023-06-01T01:00:00Z', '3y ago']
   ])('%s is %s', (time, expected) => {
-    expect(formatDaysAgoGmt8(time, NOW)).toBe(expected)
+    expect(formatAgo(time, NOW)).toBe(expected)
   })
 })
 
@@ -31,7 +31,7 @@ describe('formatDateTimeGmt8', () => {
   })
 })
 
-describe('formatTimeAgo', () => {
+describe('formatElapsed', () => {
   it.each([
     ['2026-11-29T00:59:55Z', '1m'],
     ['2026-11-29T00:58:59Z', '1m'],
@@ -47,6 +47,6 @@ describe('formatTimeAgo', () => {
     // A clock a little ahead of the browser's.
     ['2026-11-29T01:00:30Z', '1m']
   ])('%s is %s', (time, expected) => {
-    expect(formatTimeAgo(time, NOW.getTime())).toBe(expected)
+    expect(formatElapsed(time, NOW.getTime())).toBe(expected)
   })
 })

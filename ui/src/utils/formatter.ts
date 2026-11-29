@@ -5,7 +5,7 @@ const DAY = 24 * HOUR
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /** How long ago, in its largest whole unit: "1m" (the least), "5h", "3d", "2mo", "1y". */
-function formatTimeAgo(time: string, now = Date.now()) {
+function formatElapsed(time: string, now = Date.now()) {
   const elapsed = Math.max(0, now - new Date(time).getTime())
 
   if (elapsed < HOUR) return `${Math.max(1, Math.floor(elapsed / MINUTE))}m`
@@ -30,7 +30,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
  * How long ago, by GMT+8 calendar days: "Today", then "3d ago", "2wk ago", "5mo ago" and "1y ago". Each step rounds
  * down, so 13 days is "1wk ago".
  */
-function formatDaysAgoGmt8(time: string, now = new Date()) {
+function formatAgo(time: string, now = new Date()) {
   const then = inGmt8(new Date(time))
   const today = inGmt8(now)
 
@@ -56,4 +56,4 @@ function formatDateTimeGmt8(time: string) {
   return `(GMT+8) ${day} ${clock}`
 }
 
-export { formatDateTimeGmt8, formatDaysAgoGmt8, formatTimeAgo }
+export { formatDateTimeGmt8, formatAgo, formatElapsed }
