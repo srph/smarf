@@ -1,6 +1,6 @@
 import React from 'react'
 import { cn } from 'cn'
-import { Tooltip } from '@base-ui/react/tooltip'
+import { Tooltip } from '~/src/components/tooltip/tooltip'
 
 interface Props {
   label: React.ReactNode
@@ -10,23 +10,7 @@ interface Props {
 }
 
 /** A toolbar hint above its trigger. Wrap the toolbar in `Tooltip.Provider` so moving between buttons skips the delay. */
-const BoardToolbarTooltip: React.FC<Props> = ({ label, children, disabled }) => (
-  <Tooltip.Root disabled={disabled}>
-    <Tooltip.Trigger render={children} />
-    <Tooltip.Portal>
-      <Tooltip.Positioner side="top" sideOffset={10} className="z-(--z-popover)">
-        <Tooltip.Popup
-          className={cn(
-            'max-w-96 rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-200 shadow-lg shadow-black/60',
-            'transition-[opacity,translate] duration-150 data-instant:transition-none',
-            'data-ending-style:translate-y-1 data-ending-style:opacity-0 data-starting-style:translate-y-1 data-starting-style:opacity-0'
-          )}>
-          {label}
-        </Tooltip.Popup>
-      </Tooltip.Positioner>
-    </Tooltip.Portal>
-  </Tooltip.Root>
-)
+const BoardToolbarTooltip: React.FC<Props> = (props) => <Tooltip side="top" {...props} />
 
 interface IconButtonProps extends React.ComponentProps<'button'> {
   // Read by screen readers and shown as the tooltip.

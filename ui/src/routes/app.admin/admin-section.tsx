@@ -13,7 +13,7 @@ interface Props {
   emptyMessage: string
 }
 
-/** One of the admin page's lists: a heading over a surface of divided rows (`children`, once loaded). */
+/** One of the admin page's tables: a heading over a bordered surface that holds the table (`children`) once loaded. */
 const AdminSection: React.FC<React.PropsWithChildren<Props>> = ({
   title,
   status,
@@ -28,7 +28,7 @@ const AdminSection: React.FC<React.PropsWithChildren<Props>> = ({
     <section aria-label={title}>
       <h2 className="mb-4 text-xs font-bold text-zinc-300">{title}</h2>
 
-      <div className="rounded-xl bg-zinc-800">
+      <div className="overflow-hidden rounded-xl border border-zinc-800">
         {status === 'pending' ? (
           <PageSpinner />
         ) : status === 'error' ? (
@@ -36,7 +36,7 @@ const AdminSection: React.FC<React.PropsWithChildren<Props>> = ({
         ) : isEmpty ? (
           <p className="p-12 text-center text-sm text-zinc-400">{emptyMessage}</p>
         ) : (
-          <ul className="divide-y divide-zinc-700">{children}</ul>
+          children
         )}
       </div>
     </section>

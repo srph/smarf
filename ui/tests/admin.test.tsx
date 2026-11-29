@@ -19,10 +19,16 @@ const signInAsAdmin = () => {
 
 const section = (name: string) => screen.getByRole('region', { name })
 
-const rowNames = (name: string) =>
+// Each body row's cells, as text (the header row is left out).
+const rows = (name: string) =>
   within(section(name))
-    .getAllByRole('heading', { level: 3 })
-    .map((heading) => heading.textContent)
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) =>
+      within(row)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent)
+    )
 
 describe('admin page', () => {
   it('lists the newest users with their board counts', async () => {
@@ -33,9 +39,10 @@ describe('admin page', () => {
     renderApp('/admin')
 
     await within(await screen.findByRole('region', { name: 'Recent Users' })).findByText('Butcher (@pudge)')
-    expect(rowNames('Recent Users')).toEqual(['Butcher (@pudge)', 'Test User (@testuser)'])
-    expect(within(section('Recent Users')).getByText('2 boards')).toBeInTheDocument()
-    expect(within(section('Recent Users')).getByText('pudge@example.com')).toBeInTheDocument()
+    expect(rows('Recent Users').map(([name, email, boards]) => [name, email, boards])).toEqual([
+      ['Butcher (@pudge)', 'pudge@example.com', '2'],
+      ['Test User (@testuser)', ADMIN_EMAIL, '0']
+    ])
   })
 
   it("lists everyone's newest boards, linking only the public ones", async () => {
@@ -46,14 +53,26 @@ describe('admin page', () => {
     renderApp('/admin')
 
     await within(await screen.findByRole('region', { name: 'Recent Boards' })).findByText('Ranked')
-    expect(rowNames('Recent Boards')).toEqual(['Turbo', 'Ranked'])
+    expect(rows('Recent Boards').map((cells) => cells.slice(0, 4))).toEqual([
+      ['Turbo', 'Test User (@testuser)', '0', '0'],
+      ['Ranked', 'Butcher (@pudge)', '1', '2']
+    ])
 
     const boards = section('Recent Boards')
     expect(within(boards).getByRole('link', { name: 'Turbo' })).toHaveAttribute('href', `/b/${turbo.slug}`)
     expect(within(boards).queryByRole('link', { name: 'Ranked' })).not.toBeInTheDocument()
     expect(within(boards).getByTitle('Private')).toBeInTheDocument()
-    expect(within(boards).getByText('Butcher (@pudge)')).toBeInTheDocument()
-    expect(within(boards).getByText('1 category · 2 heroes')).toBeInTheDocument()
+  })
+
+  it('shows how long ago each user joined, with the full GMT+8 date in a tooltip', async () => {
+    signInAsAdmin()
+    db.users[0].created_at = '2020-01-02T03:04:05.000000Z'
+    const { user } = renderApp('/admin')
+
+    const joined = await within(await screen.findByRole('region', { name: 'Recent Users' })).findByText(/y ago$/)
+    await user.hover(joined)
+
+    expect(await screen.findByText('(GMT+8) Jan 2, 2020 11:04:05')).toBeInTheDocument()
   })
 
   it('shows Admin in the account menu for the admin only', async () => {

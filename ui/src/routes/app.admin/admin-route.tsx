@@ -1,12 +1,12 @@
 import React from 'react'
 import { Navigate } from 'react-router'
-import { Container } from '~/src/components/container/container'
 import { PageTitle } from '~/src/components/page-title/page-title'
+import { TooltipProvider } from '~/src/components/tooltip/tooltip'
 import { useAuthUser } from '~/src/contexts/auth-user/auth-user-provider'
 import { AdminBoardList } from './admin-board-list'
 import { AdminUserList } from './admin-user-list'
 
-/** The newest users and everyone's newest boards, side by side. Anyone but the admin goes home. */
+/** The newest users over everyone's newest boards, in one narrow column. Anyone but the admin goes home. */
 const AdminRoute = () => {
   const { user } = useAuthUser()
 
@@ -15,14 +15,15 @@ const AdminRoute = () => {
   }
 
   return (
-    <Container>
+    // One provider: moving between dates shows each tooltip without the delay.
+    <TooltipProvider delay={200}>
       <PageTitle title="Admin" />
 
-      <div className="grid gap-8 pb-12 lg:grid-cols-2">
+      <div className="mx-auto flex max-w-200 flex-col gap-12 px-4 pb-12">
         <AdminUserList />
         <AdminBoardList />
       </div>
-    </Container>
+    </TooltipProvider>
   )
 }
 
