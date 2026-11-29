@@ -11,8 +11,9 @@ function shortTimeAgo(time: string, now = Date.now()) {
 
   const days = Math.floor(elapsed / DAY)
   if (days < 30) return `${days}d`
-  if (days < 365) return `${Math.floor(days / 30)}mo`
-  return `${Math.floor(days / 365)}y`
+  const months = Math.floor(days / 30)
+  if (months < 12) return `${months}mo`
+  return `${Math.max(1, Math.floor(days / 365))}y`
 }
 
 export { shortTimeAgo }
