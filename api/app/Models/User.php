@@ -61,6 +61,25 @@ class User extends Authenticatable
     protected $keyType = 'string';
 
     /**
+     * Who can open the admin page. One email for now, not a role. Discord only gives us an email it has verified, so
+     * nobody else can sign in with it.
+     */
+    public const ADMIN_EMAIL = 'seraphipod@gmail.com';
+
+    public function isAdmin(): bool
+    {
+        return $this->email === self::ADMIN_EMAIL;
+    }
+
+    /**
+     * Sent with auth/me only (append('is_admin')), so the UI knows whether to show the admin page.
+     */
+    public function getIsAdminAttribute(): bool
+    {
+        return $this->isAdmin();
+    }
+
+    /**
      * Check if user owns the board
      * 
      * @return boolean

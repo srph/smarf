@@ -3,6 +3,7 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BoardsController;
 use App\Http\Controllers\CategoriesController;
@@ -30,6 +31,11 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 
 // Signed out too: the owner, or anyone when the board is public (BoardsController::show checks).
 Route::get('boards/{board}', [BoardsController::class, 'show']);
+
+Route::middleware(['auth:api', 'admin'])->prefix('admin')->group(function () {
+    Route::get('users', [AdminController::class, 'users']);
+    Route::get('boards', [AdminController::class, 'boards']);
+});
 
 Route::middleware('auth:api')->group(function () {
     Route::get('boards', [BoardsController::class, 'index']);

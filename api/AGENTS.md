@@ -18,8 +18,8 @@ Discord sign-in needs `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` in `.env`,
 ## Structure
 
 ```
-app/Http/Controllers/   Auth (me), DiscordAuth, Boards, Categories, Heroes
-app/Http/Middleware/    UserOwnsBoard (board.own), UserOwnsCategory (category.own)
+app/Http/Controllers/   Admin, Auth (me), DiscordAuth, Boards, Categories, Heroes
+app/Http/Middleware/    UserIsAdmin (admin), UserOwnsBoard (board.own), UserOwnsCategory (category.own)
 app/Models/             User, Board, Category, Hero (Board/Category use the Uuid trait)
 app/Console/Commands/   smarf:hero
 database/migrations/    schema; hero rows are inserted by migrations, not seeders
@@ -29,6 +29,7 @@ routes/api.php          all endpoints
 ## Best practices
 
 - Put every board/category route behind `auth:api` and the matching ownership middleware. Two exceptions, for public boards: `GET boards/{board}` has no auth middleware (the owner, or anyone when `is_public`; others get a 404), and `POST boards/{board}/duplicate` is `auth:api` only (the owner, or anyone signed in when it's public). Both check in `BoardsController`.
+- Admin routes (`admin/*`) sit behind `auth:api` and `admin`: `User::ADMIN_EMAIL` only, others get a 404.
 - Boards are found by `slug` in routes (`Board::getRouteKeyName()`), not their uuid: six case-sensitive characters from `Board::SLUG_ALPHABET`, set when a board is created. The uuid stays the key that categories point at.
 - Change the hero list with a new migration (use `smarf:hero` to generate it). Don't edit old migrations.
 - Validate in the controller with `$request->validate()` and return models or resources, not hand-built arrays.

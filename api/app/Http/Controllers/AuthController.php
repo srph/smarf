@@ -9,7 +9,7 @@ class AuthController extends Controller
     public function me()
     {
         return response()->json([
-            'user' =>  request()->user()
+            'user' => request()->user()->append('is_admin')
         ]);
     }
 }
