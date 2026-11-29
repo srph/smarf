@@ -50,7 +50,7 @@ const AdminBoardList = () => {
                   {board.is_public ? (
                     <Link
                       to={`/b/${board.slug}`}
-                      className="block max-w-56 truncate rounded-md transition-colors duration-200 hover:text-primary-300 focus-visible:ring-focus">
+                      className="block max-w-56 truncate rounded-md hover:text-primary-300 focus-visible:ring-focus">
                       {board.name}
                     </Link>
                   ) : (

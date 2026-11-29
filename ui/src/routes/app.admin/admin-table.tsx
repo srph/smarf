@@ -23,7 +23,7 @@ const Header: React.FC<React.ComponentProps<'thead'>> = ({ className, ...props }
 
 const Body: React.FC<React.ComponentProps<'tbody'>> = ({ className, ...props }) => (
   // Rows light up on hover; the last drops its rule, since the surface's border closes the table.
-  <tbody className={cn('*:transition-colors *:last:border-0 *:hover:bg-zinc-800/50', className)} {...props} />
+  <tbody className={cn('*:last:border-0 *:hover:bg-zinc-800/50', className)} {...props} />
 )
 
 const Row: React.FC<React.ComponentProps<'tr'>> = ({ className, ...props }) => (
