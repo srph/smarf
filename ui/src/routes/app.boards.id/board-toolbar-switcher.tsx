@@ -9,7 +9,7 @@ import { favoritesFirst } from '~/src/queries/favorites-first'
 import { useBoardsQuery } from '~/src/queries/use-boards-query'
 import { type BoardSummary } from '~/src/types/api'
 import { useBoard } from './board-context'
-import { shortTimeAgo } from './short-time-ago'
+import { formatTimeAgo } from '~/src/utils/formatter'
 import { BoardToolbarTooltip } from './board-toolbar-tooltip'
 import { type ToolbarSaveStatus } from './use-toolbar-save-status'
 
@@ -240,7 +240,7 @@ const BoardRow: React.FC<BoardRowProps> = ({ board, current, onSelect }) => (
     )}>
     <span className="w-3.5 shrink-0 text-primary-300">{current && <Icon icon={CheckIcon} size={14} />}</span>
     <span className="min-w-0 flex-1 truncate">{board.name}</span>
-    <span className="shrink-0 text-xs text-zinc-500">{shortTimeAgo(board.updated_at)}</span>
+    <span className="shrink-0 text-xs text-zinc-500">{formatTimeAgo(board.updated_at)}</span>
     {board.is_favorite && (
       <span className="shrink-0 text-yellow-500">
         <Icon icon={StarIcon} size={14} />
