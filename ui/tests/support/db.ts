@@ -50,7 +50,12 @@ export interface DbUser {
   name: string
   email: string | null
   avatar: string | null
+  /** When they joined; NOW unless a test sets it. */
+  created_at?: string
 }
+
+/** Like the API's User::ADMIN_EMAIL: the one user who may open the admin page. */
+export const ADMIN_EMAIL = 'seraphipod@gmail.com'
 
 const NOW = '2026-11-01T00:00:00.000000Z'
 
@@ -194,6 +199,30 @@ export function boardSummaryJson(board: DbBoard) {
     ...board,
     categories_count: categoryIds.length,
     heroes_count: db.pivots.filter((p) => categoryIds.includes(p.category_id)).length
+  }
+}
+
+/** A user as `GET /admin/users` lists them: with when they joined and how many boards they have. */
+export function adminUserJson(user: DbUser) {
+  return {
+    ...user,
+    created_at: user.created_at ?? NOW,
+    boards_count: db.boards.filter((b) => b.user_id === user.id).length
+  }
+}
+
+/** Anyone's board as `GET /admin/boards` lists it: a summary, with the owner's names. */
+export function adminBoardJson(board: DbBoard) {
+  const owner = db.users.find((u) => u.id === board.user_id)!
+  return {
+    ...boardSummaryJson(board),
+    owner: {
+      id: owner.id,
+      name: owner.name,
+      avatar: owner.avatar,
+      discord_username: owner.discord_username,
+      discord_global_name: owner.discord_global_name
+    }
   }
 }
 

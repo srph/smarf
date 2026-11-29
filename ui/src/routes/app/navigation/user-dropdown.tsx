@@ -1,6 +1,6 @@
 import React from 'react'
 import { Link } from 'react-router'
-import { ArrowLeftStartOnRectangleIcon, HomeIcon } from '@heroicons/react/20/solid'
+import { ArrowLeftStartOnRectangleIcon, HomeIcon, ShieldCheckIcon } from '@heroicons/react/20/solid'
 import { Avatar } from '~/src/components/avatar/avatar'
 import { GitHubIcon, XIcon } from '~/src/components/icon/brand-icons'
 import { Icon } from '~/src/components/icon/icon'
@@ -52,6 +52,13 @@ const UserDropdown: React.FC = () => {
             <Icon icon={HomeIcon} />
             Home
           </Menu.LinkItem>
+
+          {user.is_admin ? (
+            <Menu.LinkItem render={<Link to="/admin" />}>
+              <Icon icon={ShieldCheckIcon} />
+              Admin
+            </Menu.LinkItem>
+          ) : null}
 
           {EXTERNAL_LINKS.map((link) => (
             <Menu.LinkItem

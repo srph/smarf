@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect } from 'react'
 import { useMeQuery } from '~/src/queries/use-me-query'
-import { User } from '~/src/types/api'
+import { type AuthUser } from '~/src/types/api'
 import { HttpError, onUnauthorized } from '~/src/lib/api/http'
 import { useToken } from '~/src/lib/auth/token'
 import { useLatestValue } from '~/src/hooks/use-latest-value'
@@ -11,7 +11,7 @@ import { Spacer } from '~/src/components/spacer/spacer'
 import { useLogout } from './use-logout'
 
 interface ContextType {
-  user: User | null
+  user: AuthUser | null
   token: string
 }
 

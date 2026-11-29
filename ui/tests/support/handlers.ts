@@ -1,7 +1,10 @@
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import {
+  ADMIN_EMAIL,
   HEROES,
+  adminBoardJson,
+  adminUserJson,
   boardJson,
   boardSummaryJson,
   categoryJson,
@@ -22,6 +25,12 @@ const unauthorized = () => HttpResponse.json({ message: 'Unauthenticated.' }, { 
 function userIdFrom(request: Request) {
   const token = request.headers.get('Authorization')?.replace(/^Bearer /, '')
   return (token && db.tokens.get(token)) || null
+}
+
+/** Whether the request is the admin's; undefined when it's signed out. */
+function adminFrom(request: Request) {
+  const user = db.users.find((u) => u.id === userIdFrom(request))
+  return user ? user.email === ADMIN_EMAIL : undefined
 }
 
 /** Like the API, a board's routes find it by slug (case-sensitive), not its id. */
@@ -66,7 +75,22 @@ export const handlers = [
     const userId = userIdFrom(request)
     const user = db.users.find((u) => u.id === userId)
     if (!user) return unauthorized()
-    return HttpResponse.json({ user })
+    return HttpResponse.json({ user: { ...user, is_admin: user.email === ADMIN_EMAIL } })
+  }),
+
+  // Like the API: the newest first (seeded rows share a created_at, so newest = added last), and a 404 for non-admins.
+  http.get(`${API}/admin/users`, ({ request }) => {
+    const admin = adminFrom(request)
+    if (admin === undefined) return unauthorized()
+    if (!admin) return HttpResponse.json({}, { status: 404 })
+    return HttpResponse.json({ users: db.users.toReversed().map(adminUserJson) })
+  }),
+
+  http.get(`${API}/admin/boards`, ({ request }) => {
+    const admin = adminFrom(request)
+    if (admin === undefined) return unauthorized()
+    if (!admin) return HttpResponse.json({}, { status: 404 })
+    return HttpResponse.json({ boards: db.boards.toReversed().map(adminBoardJson) })
   }),
 
   http.get(`${API}/heroes`, () => HttpResponse.json({ heroes: HEROES })),

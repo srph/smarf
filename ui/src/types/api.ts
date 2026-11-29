@@ -78,3 +78,20 @@ export interface User {
   name: string
   avatar: string | null
 }
+
+/** The signed-in user, as `GET /auth/me` returns them. */
+export type AuthUser = User & {
+  /** May open the admin page (one email for now, `User::ADMIN_EMAIL`). */
+  is_admin: boolean
+}
+
+/** A user as `GET /admin/users` lists them: with when they joined and how many boards they have. */
+export type AdminUser = User & {
+  created_at: string
+  boards_count: number
+}
+
+/** Anyone's board as `GET /admin/boards` lists it: a summary, with the owner's names. */
+export type AdminBoard = BoardSummary & {
+  owner: BoardOwner & Pick<User, 'discord_username' | 'discord_global_name'>
+}

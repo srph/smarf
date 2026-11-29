@@ -1,12 +1,12 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { http } from '~/src/lib/api/http'
-import { type User } from '~/src/types/api'
+import { type AuthUser } from '~/src/types/api'
 
 /** The logged-in user. */
 const meQueryOptions = () =>
   queryOptions({
     queryKey: ['auth', 'me'],
-    queryFn: async ({ signal }) => (await http<{ user: User }>('auth/me', { signal })).user,
+    queryFn: async ({ signal }) => (await http<{ user: AuthUser }>('auth/me', { signal })).user,
     // An expired token should send the user to login right away, not after retries.
     retry: false
   })

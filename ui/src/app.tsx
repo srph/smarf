@@ -14,6 +14,7 @@ import { BoardsIdRoute } from './routes/app.boards.id/boards-id-route'
 import { BoardsNewRoute } from './routes/app.boards.new/boards-new-route'
 import { AboutRoute } from './routes/app.about/about-route'
 import { AccountRoute } from './routes/app.account/account-route'
+import { AdminRoute } from './routes/app.admin/admin-route'
 import { AuthRoute } from './routes/auth/auth-route'
 import { LoginRoute } from './routes/auth.login/login-route'
 import { LoginDiscordRoute } from './routes/auth.login.discord/login-discord-route'
@@ -43,6 +44,8 @@ const routes: RouteObject[] = [
           { index: true, element: <HomeRoute /> },
           { path: '/account', element: <AccountRoute /> },
           { path: '/about', element: <AboutRoute /> },
+          // The admin only (AdminRoute sends anyone else home).
+          { path: '/admin', element: <AdminRoute /> },
           // A board that isn't saved yet: choosing a start creates it
           { path: '/b/new', element: <BoardsNewRoute /> }
         ]

@@ -7,4 +7,11 @@ const boardKeys = {
   detail: (slug: Slug) => [...boardKeys.all, 'detail', slug] as const
 }
 
-export { boardKeys }
+/** The admin page's lists. Not under `boardKeys.all`: a board save needn't refetch them. */
+const adminKeys = {
+  all: ['admin'] as const,
+  users: () => [...adminKeys.all, 'users'] as const,
+  boards: () => [...adminKeys.all, 'boards'] as const
+}
+
+export { adminKeys, boardKeys }
