@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smarf Field Focus</title>
+<link rel="stylesheet" href="https://use.typekit.net/qbq1ozm.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;500;600;700&display=swap">
+<style>
+  /* ---------- Page chrome (neutral reading surface) ---------- */
+  :root {
+    --bg: #f5f5f4; --card: #ffffff; --ink: #1c1917; --mute: #78716c; --line: #e7e5e4;
+    --good: #15803d; --good-bg: #f0fdf4; --bad: #b91c1c; --bad-bg: #fef2f2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 48px 16px 96px; }
+  @media (min-width: 960px) { .wrap { margin-left: max(200px, calc((100vw - 1020px) / 2)); margin-right: auto; padding-right: 24px; } }
+  .brief h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 20px; }
+  .chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 48px; }
+  .chip { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--mute); }
+  .chip b { display: block; color: var(--ink); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
+  .variation { margin-bottom: 64px; scroll-margin-top: 24px; }
+  .v-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .v-id { flex: none; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 7px; background: var(--ink); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+  .v-head h2 { font-size: 18px; margin: 0; flex: 1; }
+  .pick, .ctl { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 7px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+  .pick:hover, .pick[aria-expanded="true"], .ctl:hover { border-color: #a8a29e; }
+  .ctl[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .pick:focus-visible, .ctl:focus-visible, .menu button:focus-visible, .minimap button:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  .menu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .menu[hidden] { display: none; }
+  .menu button { text-align: left; font: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; cursor: pointer; }
+  .menu button:hover { border-color: #a8a29e; }
+  .menu b { display: block; font-size: 13px; }
+  .menu span { font-size: 12px; color: var(--mute); }
+  @media (max-width: 640px) { .menu { grid-template-columns: 1fr; } }
+  .copied { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 13px; }
+  .copied[hidden] { display: none; }
+  .copied code, .copied input { flex: 1; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 7px 10px; color: var(--ink); min-width: 0; }
+  .copied em { font-style: normal; color: var(--good); font-weight: 600; white-space: nowrap; }
+  .frame { position: relative; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 20px 40px -24px rgba(0,0,0,.35); }
+  .frame + .frame { margin-top: 12px; }
+  .controls { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; z-index: 5; }
+  .controls .ctl { font-size: 12px; padding: 3px 10px; background: rgb(255 255 255 / .92); }
+  .controls .ctl[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 12px; }
+  .note { border-radius: 9px; padding: 8px 12px; font-size: 13px; border: 1px solid; }
+  .note.good { background: var(--good-bg); border-color: #bbf7d0; }
+  .note.bad { background: var(--bad-bg); border-color: #fecaca; }
+  .note::before { font-weight: 700; margin-right: 6px; }
+  .note.good::before { content: "Good"; color: var(--good); }
+  .note.bad::before { content: "Bad"; color: var(--bad); }
+  .further h2 { font-size: 22px; margin: 0 0 12px; }
+  .further .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .further .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+  .further .card b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin-bottom: 4px; }
+  .minimap { position: fixed; left: 16px; top: 50%; transform: translateY(-50%); z-index: 50; display: none; }
+  @media (min-width: 960px) { .minimap { display: block; } }
+  .minimap ul { list-style: none; margin: 0; padding: 8px; border-radius: 10px; border: 1px solid transparent; }
+  .minimap:hover ul { background: var(--card); border-color: var(--line); }
+  .minimap button { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 5px 0; cursor: pointer; font: inherit; font-size: 12px; color: var(--mute); width: 100%; text-align: left; }
+  .minimap .line { flex: none; width: 14px; height: 2px; border-radius: 2px; background: #d6d3d1; transition: width .15s, background .15s; }
+  .minimap li.active .line { width: 26px; background: var(--ink); }
+  .minimap .lbl { display: none; white-space: nowrap; }
+  .minimap:hover .lbl { display: inline; }
+  .minimap li.active .lbl { color: var(--ink); font-weight: 600; }
+
+  /* ---------- Smarf's look, at real size ---------- */
+  .app {
+    --z50: #fafafa; --z200: #e4e4e7; --z300: #d4d4d8; --z400: #9f9fa9; --z500: #71717b; --z600: #52525c; --z700: #3f3f46; --z800: #27272a; --z900: #18181b;
+    --p200: oklch(87% 0.065 274.039); --p300: oklch(78.5% 0.115 274.713); --p400: oklch(67.3% 0.182 276.935); --p500: oklch(58.5% 0.233 277.117); --p600: oklch(51.1% 0.262 276.966); --p950: oklch(25.7% 0.09 281.288);
+    --p400-35: oklch(67.3% 0.182 276.935 / .35); --p400-25: oklch(67.3% 0.182 276.935 / .25);
+    --r400: oklch(70.4% 0.191 22.216); --r500: oklch(63.7% 0.237 25.331); --r600: oklch(57.7% 0.245 27.325);
+    --gap: var(--z900);
+    position: relative; color: var(--z50); padding: 36px 28px;
+    font-family: 'interstate', 'Overpass', ui-sans-serif, system-ui, sans-serif; font-weight: 500; font-size: 14px; line-height: 1.43; -webkit-font-smoothing: antialiased;
+    background-color: var(--z900);
+    background-image: radial-gradient(circle, var(--z600) 1.5px, transparent 1.5px), radial-gradient(circle, color-mix(in oklab, var(--z800), var(--z700) 40%) 1px, transparent 1px);
+    background-size: 64px 64px, 16px 16px; background-position: -32px 16px, -8px -8px;
+  }
+  .app * { box-sizing: border-box; }
+  .app svg { display: block; }
+  .app button, .app input, .app a { font: inherit; color: inherit; }
+  .app :focus { outline: none; }
+
+  /* The shipped halos, as box-shadows */
+  .app { --ring: 0 0 0 2px var(--gap), 0 0 0 4px var(--p400); --ring-danger: 0 0 0 2px var(--gap), 0 0 0 4px var(--r400);
+         --ring-field: 0 0 0 2px var(--gap), 0 0 0 4px var(--p400-35); --ring-flush: 0 0 0 2px var(--p400-35); }
+
+  /* ---------- Inventory ---------- */
+  .inv { display: grid; gap: 28px; padding-top: 52px; }
+  .inv-row { display: grid; grid-template-columns: 92px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 640px) { .inv-row { grid-template-columns: 1fr; } }
+  .inv-h { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--z500); padding-top: 10px; }
+  .inv-items { display: flex; flex-wrap: wrap; gap: 22px 26px; align-items: flex-start; }
+  .inv figure { margin: 0; display: grid; gap: 10px; justify-items: start; }
+  .inv figcaption { font-size: 11px; line-height: 1.3; color: var(--z400); }
+  .inv figcaption b { display: block; color: var(--z200); font-weight: 600; }
+  .inv figcaption code { font: 10.5px/1.3 ui-monospace, Menlo, monospace; color: var(--z500); }
+
+  .btn { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 8px; font-weight: 700; color: var(--z50); border: 0; cursor: pointer; white-space: nowrap; transition: background-color .2s, box-shadow .2s; }
+  .btn.primary { background: var(--p500); } .btn.primary:hover { background: var(--p600); }
+  .btn.clear { background: none; box-shadow: inset 0 0 0 1px var(--z700); } .btn.clear:hover { background: var(--z800); }
+  .btn.clear:focus-visible, .show .btn.clear.foc { box-shadow: inset 0 0 0 1px var(--z700), var(--ring); }
+  .btn.ghost { background: none; color: var(--z300); } .btn.ghost:hover { background: rgb(255 255 255 / .08); }
+  .btn.confirm { height: 24px; padding: 0 8px; border-radius: 6px; font-size: 12px; background: var(--r600); color: #fff; }
+  .metal { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border-radius: 10px; font-weight: 700; color: #fff; white-space: nowrap; cursor: pointer;
+    border: 1px solid color-mix(in oklab, var(--p200) 40%, transparent);
+    background-image: linear-gradient(180deg, var(--p300) 0%, var(--p400) 42%, var(--p500) 58%, var(--p400) 100%);
+    box-shadow: inset 0 1px 2px rgb(255 255 255 / .5);
+    text-shadow: 0 1px 1px color-mix(in oklab, var(--p950) 50%, transparent); }
+  .metal:focus-visible, .show .metal.foc { box-shadow: inset 0 1px 2px rgb(255 255 255 / .5), var(--ring); }
+  .ibtn { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; color: var(--z400); background: none; border: 0; cursor: pointer; }
+  .ibtn:hover { background: rgb(255 255 255 / .08); color: var(--z50); }
+  .k-ring:focus-visible, .show .k-ring.foc { box-shadow: var(--ring); }
+  .k-danger:focus-visible, .show .k-danger.foc { box-shadow: var(--ring-danger); }
+
+  .pop { width: 184px; padding: 4px; border-radius: 12px; background: #1c1c20; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08), 0 20px 30px -12px rgb(0 0 0 / .6); }
+  .mi { display: flex; width: 100%; align-items: center; gap: 12px; height: 36px; padding: 0 10px; border-radius: 8px; color: var(--z200); background: none; border: 0; cursor: pointer; text-align: left; }
+  .mi svg { color: var(--z500); }
+  .mi:hover { background: rgb(255 255 255 / .06); }
+  .mi:focus-visible, .show .mi.foc { box-shadow: inset 0 0 0 2px var(--p400); }
+  .mi.red { color: var(--r400); } .mi.red svg { color: var(--r400); }
+
+  .bcard { display: flex; align-items: center; width: 232px; border-radius: 12px; background: var(--z700); transition: box-shadow .2s; }
+  .bcard:hover { box-shadow: 0 0 0 2px var(--p500); }
+  .bcard:has(a:focus-visible), .show .bcard.foc { box-shadow: var(--ring); }
+  .bcard a { flex: 1; padding: 14px 16px; text-decoration: none; font-weight: 600; }
+  .bcard span { padding-right: 14px; color: var(--z400); }
+
+  .tile { width: 59px; height: 33px; border-radius: 3px; border: 0; cursor: pointer; background: linear-gradient(135deg, #7c2d12, #f59e0b 60%, #fde68a); transition: transform .15s, box-shadow .15s; }
+  .tile.b { background: linear-gradient(135deg, #1e3a8a, #38bdf8 60%, #e0f2fe); }
+  .tile:focus-visible, .show .tile.foc { transform: scale(1.1); box-shadow: var(--ring); position: relative; z-index: 2; }
+  .tiles { display: flex; gap: 2px; }
+
+  .strip { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; background: var(--z800); --gap: var(--z800); }
+  .sw { width: 20px; height: 20px; border-radius: 50%; border: 0; cursor: pointer; }
+  .alink { text-decoration: none; border-radius: 6px; padding: 1px 2px; font-weight: 600; }
+  .alink:hover { color: var(--p300); }
+
+  /* ---------- Text fields: the shared base ---------- */
+  .fld { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--z700); background: transparent; color: var(--z500);
+    transition: border-color .15s, box-shadow .15s, background-color .15s; }
+  .fld input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--z50); }
+  .fld input::placeholder { color: var(--z500); }
+  .fld input::selection { background: oklch(58.5% 0.233 277.117 / .45); }
+  .fld.big { height: 40px; padding: 0 12px; background: var(--z900); font-weight: 600; }
+  .fld.solid { background: var(--z900); }
+
+  /* Now: border + the soft offset halo on any focus (a text field always matches :focus-visible) */
+  .fld-now:focus-within, .fld-now.is-focus, .show .fld-now.foc { border-color: var(--p400); box-shadow: var(--ring-field); }
+  /* Now, board search: border on any focus; the halo only when Tab or the arrows brought focus (JS) */
+  .fld-sw:focus-within { border-color: var(--p400); }
+  .fld-sw.kbd, .show .fld-sw.foc { border-color: var(--p400); box-shadow: var(--ring-field); }
+  /* Now, hero search: a flush 3px halo */
+  .fld-hero { width: 220px; height: 36px; padding: 0 10px; border-color: rgb(255 255 255 / .08); background: rgb(0 0 0 / .25); color: var(--z400); }
+  .fld-hero:hover { border-color: rgb(255 255 255 / .16); }
+  .fld-hero:focus-within, .show .fld-hero.foc { border-color: var(--p400); box-shadow: 0 0 0 3px var(--p400-25); }
+  /* Now, category title: inline, ring-focus */
+  .ctitle { display: inline-block; padding: 2px 6px; border-radius: 6px; font-weight: 600; border: 0; background: none; width: 13ch; }
+  .ctitle:hover { background: rgb(255 255 255 / .05); }
+  .ctitle:focus, .show .ctitle.foc { background: var(--z900); }
+  .ctitle:focus-visible, .show .ctitle.foc { box-shadow: var(--ring); }
+
+  /* A: click = border only; Tab = border + the offset halo */
+  .fld-a:focus-within, .fld-a.is-focus { border-color: var(--p400); }
+  .fld-a.kbd, .fld-a.is-kbd { border-color: var(--p400); box-shadow: var(--ring-field); }
+  /* B: any focus = border + the halo, flush */
+  .fld-b:focus-within, .fld-b.is-focus { border-color: var(--p400); box-shadow: var(--ring-flush); }
+  /* C: click = border only; Tab = border + the flush halo */
+  .fld-c:focus-within, .fld-c.is-focus { border-color: var(--p400); }
+  .fld-c.kbd, .fld-c.is-kbd { border-color: var(--p400); box-shadow: var(--ring-flush); }
+  /* C2, C3: any focus = a lighter neutral border, no halo at all (C2 zinc-500, C3 zinc-400) */
+  .fld-c2:focus-within, .fld-c2.is-focus { border-color: var(--z500); }
+  .fld-c3:focus-within, .fld-c3.is-focus { border-color: var(--z400); }
+  /* C4, C5: one step up from the rest border (zinc-600), and halfway to zinc-500 */
+  .fld-c4:focus-within, .fld-c4.is-focus { border-color: var(--z600); }
+  .fld-c5:focus-within, .fld-c5.is-focus { border-color: color-mix(in oklab, var(--z600), var(--z500)); }
+  /* D: C's focus on a recessed field that answers hover */
+  .fld.fld-d { border-color: rgb(255 255 255 / .09); background: rgb(0 0 0 / .25); box-shadow: inset 0 1px 2px rgb(0 0 0 / .35); }
+  .fld.fld-d:hover { border-color: rgb(255 255 255 / .18); }
+  .fld.fld-d:focus-within, .fld.fld-d.is-focus { border-color: var(--p400); background: rgb(0 0 0 / .32); }
+  .fld.fld-d.kbd, .fld.fld-d.is-kbd { border-color: var(--p400); background: rgb(0 0 0 / .32); box-shadow: inset 0 1px 2px rgb(0 0 0 / .35), var(--ring-flush); }
+
+  /* ---------- Field canvases: states + the rename panel ---------- */
+  .fcanvas { display: flex; flex-wrap: wrap; gap: 36px 56px; align-items: center; justify-content: center; }
+  .states { display: grid; gap: 18px; width: 240px; }
+  .st-lbl { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 12px; font-weight: 700; }
+  .st-lbl em { font-style: normal; font-weight: 600; color: var(--z500); }
+  .panel { width: 320px; padding: 16px; border-radius: 12px; background: var(--z800); --gap: var(--z800);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1), 0 25px 50px -12px rgb(0 0 0 / .7); }
+  .panel-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-weight: 700; }
+  .panel-f { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+  .panel-f .ghost { margin-left: auto; }
+  .panel .fld.fld-d { background: rgb(0 0 0 / .3); }
+  .hint { position: absolute; left: 14px; bottom: 10px; font-size: 11px; color: var(--z500); }
+
+  @media (prefers-reduced-motion: reduce) { .app * { transition: none !important; } }
+</style>
+</head>
+<body>
+<nav class="minimap" aria-label="Variations"><ul></ul></nav>
+<main class="wrap">
+  <section class="brief">
+    <h1>Calmer focus for text fields; keyboard focus stays obvious</h1>
+    <div class="chips">
+      <div class="chip"><b>Fact</b>Text fields match :focus-visible on every click, not only Tab.</div>
+      <div class="chip"><b>Keep</b>Buttons, rows and tiles keep ring-focus as is.</div>
+      <div class="chip"><b>Goal</b>One focus look for all five text fields.</div>
+      <div class="chip"><b>Try</b>Click a field, then Tab into it.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="Now" data-name="Everything focusable, as shipped">
+    <div class="v-head"><span class="v-id">Now</span><h2>Everything focusable, as shipped</h2><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame">
+      <div class="app inv-app show">
+        <div class="controls"><button class="ctl" data-show aria-pressed="true">Show focus</button></div>
+        <div class="inv">
+          <div class="inv-row"><div class="inv-h">Buttons</div><div class="inv-items">
+            <figure><button class="btn primary k-ring foc">Retry</button><figcaption><b>Button</b><code>ring-focus</code></figcaption></figure>
+            <figure><button class="btn clear foc">Log out</button><figcaption><b>Button, clear</b><code>ring-focus</code></figcaption></figure>
+            <figure><button class="metal foc" data-icon="folder">New category</button><figcaption><b>Metal button</b><code>ring-focus</code></figcaption></figure>
+            <figure><button class="btn ghost k-ring foc">Cancel</button><figcaption><b>Ghost</b><code>ring-focus</code></figcaption></figure>
+            <figure><button class="ibtn k-ring foc" data-icon="x" aria-label="Close"></button><figcaption><b>Icon</b><code>ring-focus</code></figcaption></figure>
+            <figure><button class="btn confirm k-danger foc">Delete</button><figcaption><b>Confirm</b><code>ring-focus-danger</code></figcaption></figure>
+          </div></div>
+          <div class="inv-row"><div class="inv-h">Rows, tiles</div><div class="inv-items">
+            <figure><div class="pop"><button class="mi" data-icon="pencil">Rename</button><button class="mi foc" data-icon="link">Copy link</button><button class="mi red" data-icon="trash">Delete board</button></div><figcaption><b>Menu item</b><code>inset-ring-2</code></figcaption></figure>
+            <figure><div class="bcard foc"><a href="#" onclick="return false">Pos 1 carries</a><span data-icon="star"></span></div><figcaption><b>Board card</b><code>has-[a:focus-visible]:ring-focus</code></figcaption></figure>
+            <figure><div class="tiles"><button class="tile" aria-label="Hero"></button><button class="tile b foc" aria-label="Hero"></button><button class="tile" aria-label="Hero"></button></div><figcaption><b>Hero tile</b><code>ring-focus scale-110</code></figcaption></figure>
+            <figure><div class="strip"><button class="sw k-ring" style="background:#ef4444" aria-label="Red"></button><button class="sw k-ring foc" style="background:#22c55e" aria-label="Green"></button><button class="sw k-ring" style="background:#6366f1" aria-label="Indigo"></button><button class="sw k-ring" style="background:#eab308" aria-label="Yellow"></button></div><figcaption><b>Colour swatch</b><code>ring-focus, gap zinc-800</code></figcaption></figure>
+            <figure><a href="#" onclick="return false" class="alink k-ring foc">Patch 7.40 picks</a><figcaption><b>Link</b><code>ring-focus</code></figcaption></figure>
+          </div></div>
+          <div class="inv-row"><div class="inv-h">Text fields</div><div class="inv-items">
+            <figure><div class="fld fld-now big foc" style="width:220px"><input value="Pos 1 carries" aria-label="Rename"></div><figcaption><b>Rename board</b><code>ring-focus-field, offset</code></figcaption></figure>
+            <figure><div class="fld fld-sw solid foc" style="width:200px;height:36px;padding:0 10px"><span data-icon="search"></span><input placeholder="Find a board…" aria-label="Find a board"></div><figcaption><b>Board search</b><code>border; halo on Tab only (JS)</code></figcaption></figure>
+            <figure><div class="fld fld-hero foc"><span data-icon="search"></span><input placeholder="Search heroes" aria-label="Search heroes"></div><figcaption><b>Hero search</b><code>ring-3 /25, flush</code></figcaption></figure>
+            <figure><div style="padding-top:6px"><input class="ctitle foc" value="Carries" aria-label="Category name"></div><figcaption><b>Category title</b><code>ring-focus</code></figcaption></figure>
+            <figure><div style="width:180px"><div class="st-lbl">Board name</div><div class="fld fld-now foc"><input placeholder="Name" aria-label="Input"></div></div><figcaption><b>Input component</b><code>as Rename; unused</code></figcaption></figure>
+          </div></div>
+        </div>
+      </div>
+    </div>
+    <div class="frame"><div class="app field-canvas" data-fld="fld-now"></div></div>
+    <div class="notes">
+      <div class="note good">One halo for buttons and tiles; reads on any surface.</div>
+      <div class="note bad">Five text fields, four focus looks.</div>
+      <div class="note bad">A click shows the full double ring.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="A" data-name="Border on click, offset halo on Tab">
+    <div class="v-head"><span class="v-id">A</span><h2>Border on click, offset halo on Tab</h2><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app field-canvas" data-fld="fld-a"></div></div>
+    <div class="notes">
+      <div class="note good">Clicking is calm: just the indigo border.</div>
+      <div class="note good">Board search already works this way.</div>
+      <div class="note bad">Needs a keyboard-modality flag; CSS alone can't tell.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="B" data-name="Flush halo on any focus">
+    <div class="v-head"><span class="v-id">B</span><h2>Flush halo on any focus</h2><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app field-canvas" data-fld="fld-b"></div></div>
+    <div class="notes">
+      <div class="note good">Pure CSS; hugs the field, no floating gap.</div>
+      <div class="note good">Close to hero search's halo already.</div>
+      <div class="note bad">Every click still gets a halo.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="C" data-name="Border on click, flush halo on Tab">
+    <div class="v-head"><span class="v-id">C</span><h2>Border on click, flush halo on Tab</h2><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app field-canvas" data-fld="fld-c"></div></div>
+    <div class="notes">
+      <div class="note good">Calmest click; Tab still clearly differs.</div>
+      <div class="note good">Fields stop echoing the button halo.</div>
+      <div class="note bad">Same modality flag as A.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="C2" data-name="Neutral border, no halo (zinc-500)">
+    <div class="v-head"><span class="v-id">C2</span><h2>Neutral border, no halo (zinc-500)</h2><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app field-canvas" data-fld="fld-c2"></div></div>
+    <div class="notes">
+      <div class="note good">Quietest; pure CSS, no modality flag.</div>
+      <div class="note bad">About 2:1 against the rest border; below the 3:1 focus guideline.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="C3" data-name="Neutral border, no halo (zinc-400)">
+    <div class="v-head"><span class="v-id">C3</span><h2>Neutral border, no halo (zinc-400)</h2><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app field-canvas" data-fld="fld-c3"></div></div>
+    <div class="notes">
+      <div class="note good">About 4:1 against the rest border; passes 3:1.</div>
+      <div class="note good">Pure CSS, one rule for all five fields.</div>
+      <div class="note bad">Grey focus breaks from indigo elsewhere.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="C4" data-name="Neutral border, one step up (zinc-600)">
+    <div class="v-head"><span class="v-id">C4</span><h2>Neutral border, one step up (zinc-600)</h2><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app field-canvas" data-fld="fld-c4"></div></div>
+    <div class="notes">
+      <div class="note good">Barely there; the caret does the talking.</div>
+      <div class="note bad">About 1.4:1; easy to lose which field is active.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="C5" data-name="Neutral border, a step and a half (600–500)">
+    <div class="v-head"><span class="v-id">C5</span><h2>Neutral border, a step and a half (600–500)</h2><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app field-canvas" data-fld="fld-c5"></div></div>
+    <div class="notes">
+      <div class="note good">Between C4 and C2; noticeable, still soft.</div>
+      <div class="note bad">About 1.7:1; an off-scale colour to name.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="D" data-name="Recessed field, C's focus">
+    <div class="v-head"><span class="v-id">D</span><h2>Recessed field, C's focus</h2><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app field-canvas" data-fld="fld-d"></div></div>
+    <div class="notes">
+      <div class="note good">Sunken fill reads "type here" before focus.</div>
+      <div class="note good">Hover lifts the border, like hero search.</div>
+      <div class="note bad">Rest look changes everywhere, not just focus.</div>
+    </div>
+  </section>
+
+  <section class="further">
+    <h2>Further Actions</h2>
+    <div class="cards">
+      <div class="card"><b>Explore</b>Explore from C with the Tab halo at 3px and 25%.</div>
+      <div class="card"><b>Remix</b>Remix C3: lift the fill a step on focus, too.</div>
+      <div class="card"><b>Settle</b>Settle on C3 and move all five fields onto it.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+const FILE = '.kier/explore/0007-input-focus.html';
+const SVG = (d, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 20 20" fill="currentColor">${d}</svg>`;
+const ICON = {
+  x: SVG('<path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"/>', 18),
+  search: SVG('<path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z"/>'),
+  star: SVG('<path fill-rule="evenodd" d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401Z"/>', 20),
+  pencil: SVG('<path d="m5.433 13.917 1.262-3.155A4 4 0 0 1 7.58 9.42l6.92-6.918a2.121 2.121 0 0 1 3 3l-6.92 6.918c-.383.383-.84.685-1.343.886l-3.154 1.262a.5.5 0 0 1-.65-.65Z"/><path d="M3.5 5.75c0-.69.56-1.25 1.25-1.25H10A.75.75 0 0 0 10 3H4.75A2.75 2.75 0 0 0 2 5.75v9.5A2.75 2.75 0 0 0 4.75 18h9.5A2.75 2.75 0 0 0 17 15.25V10a.75.75 0 0 0-1.5 0v5.25c0 .69-.56 1.25-1.25 1.25h-9.5c-.69 0-1.25-.56-1.25-1.25v-9.5Z"/>'),
+  link: SVG('<path d="M12.232 4.232a2.5 2.5 0 0 1 3.536 3.536l-1.225 1.224a.75.75 0 0 0 1.061 1.06l1.224-1.224a4 4 0 0 0-5.656-5.656l-3 3a4 4 0 0 0 .225 5.865.75.75 0 0 0 .977-1.138 2.5 2.5 0 0 1-.142-3.667l3-3Z"/><path d="M11.603 7.963a.75.75 0 0 0-.977 1.138 2.5 2.5 0 0 1 .142 3.667l-3 3a2.5 2.5 0 0 1-3.536-3.536l1.225-1.224a.75.75 0 0 0-1.061-1.06l-1.224 1.224a4 4 0 1 0 5.656 5.656l3-3a4 4 0 0 0-.225-5.865Z"/>'),
+  trash: SVG('<path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4Z"/>'),
+  folder: SVG('<path fill-rule="evenodd" d="M3.75 3A1.75 1.75 0 0 0 2 4.75v10.5c0 .966.784 1.75 1.75 1.75h12.5A1.75 1.75 0 0 0 18 15.25v-8.5A1.75 1.75 0 0 0 16.25 5h-4.836a.25.25 0 0 1-.177-.073L9.823 3.513A1.75 1.75 0 0 0 8.586 3H3.75ZM10 8a.75.75 0 0 1 .75.75v1.5h1.5a.75.75 0 0 1 0 1.5h-1.5v1.5a.75.75 0 0 1-1.5 0v-1.5h-1.5a.75.75 0 0 1 0-1.5h1.5v-1.5A.75.75 0 0 1 10 8Z"/>')
+};
+document.querySelectorAll('[data-icon]').forEach((el) => el.insertAdjacentHTML('afterbegin', ICON[el.dataset.icon]));
+
+/* ---------- Field canvases: Rest / Clicked / Tabbed, then the rename panel, live ---------- */
+document.querySelectorAll('.field-canvas').forEach((app) => {
+  const f = app.dataset.fld;
+  const state = (tag, cls, val) => `<div><div class="st-lbl">Board name <em>${tag}</em></div>
+    <div class="fld ${f} ${cls}"><input ${val ? `value="${val}"` : 'placeholder="Pos 1 carries"'} aria-label="Board name, ${tag}"></div></div>`;
+  app.innerHTML = `<div class="fcanvas">
+    <div class="states">${state('Rest', '', '')}${state('Clicked', 'is-focus', 'Pos 1 carries')}${state('Tabbed', 'is-focus is-kbd', 'Pos 1 carries')}</div>
+    <form class="panel" onsubmit="return false">
+      <div class="panel-h">Rename board<button type="button" class="ibtn k-ring" aria-label="Close">${ICON.x}</button></div>
+      <div class="fld ${f} big"><input value="Pos 1 carries" aria-label="Board name" spellcheck="false"></div>
+      <div class="panel-f"><button type="button" class="btn ghost k-ring">Cancel</button><button class="metal">Save</button></div>
+    </form></div>
+    <div class="hint">Panel is live: click the field, or Tab to it.</div>`;
+});
+
+/* The modality flag A, C and D need (and board search uses today): Tab or arrows → keyboard; a pointer → not. */
+let viaKeyboard = false;
+addEventListener('keydown', (e) => { if (['Tab', 'ArrowUp', 'ArrowDown'].includes(e.key)) viaKeyboard = true; }, true);
+addEventListener('pointerdown', () => { viaKeyboard = false; }, true);
+addEventListener('focusin', (e) => { const fld = e.target.closest?.('.fld'); if (fld) fld.classList.toggle('kbd', viaKeyboard); });
+addEventListener('focusout', (e) => { e.target.closest?.('.fld')?.classList.remove('kbd'); });
+
+/* Inventory: show or hide the forced focus looks. */
+document.querySelector('[data-show]').addEventListener('click', (e) => {
+  const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+  e.currentTarget.setAttribute('aria-pressed', String(on));
+  document.querySelector('.inv-app').classList.toggle('show', on);
+});
+
+const sections = [...document.querySelectorAll('.variation')];
+
+/* ---------- Pick menus (built from each canvas's id, name, and FILE) ---------- */
+const ACTIONS = [
+  { verb: 'Explore from this', hint: 'New variations in this direction', prompt: (id) => `Explore from ${id} in ${FILE}` },
+  { verb: 'Remix this', hint: 'Fork it and apply your changes', prompt: (id) => `Remix ${id} in ${FILE}:` },
+  { verb: 'Settle on this', hint: 'Build it into the text fields', prompt: (id) => `Settle on ${id} in ${FILE}. Use it as target output and implementation reference. Build it in the codebase's conventions and tech stack.` }
+];
+const menus = [];
+function closeMenus(except) { menus.forEach((m) => { if (m !== except) { m.menu.hidden = true; m.btn.setAttribute('aria-expanded', 'false'); } }); }
+async function copy(text) {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch (e) {}
+  try {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok;
+  } catch (e) { return false; }
+}
+sections.forEach((sec) => {
+  const id = sec.dataset.id;
+  const head = sec.querySelector('.v-head');
+  const btn = head.querySelector('.pick');
+  btn.setAttribute('aria-haspopup', 'true');
+  btn.setAttribute('aria-label', `Pick ${id}: ${sec.dataset.name}`);
+  const menu = document.createElement('div'); menu.className = 'menu'; menu.hidden = true; menu.setAttribute('role', 'menu');
+  const out = document.createElement('div'); out.className = 'copied'; out.hidden = true;
+  ACTIONS.forEach((a) => {
+    const item = document.createElement('button'); item.setAttribute('role', 'menuitem');
+    item.innerHTML = `<b>${a.verb}</b><span>${a.hint}</span>`;
+    item.addEventListener('click', async () => {
+      const text = a.prompt(id);
+      const ok = await copy(text);
+      out.hidden = false; out.innerHTML = '';
+      if (ok) { const c = document.createElement('code'); c.textContent = text; const em = document.createElement('em'); em.textContent = 'Copied'; out.append(c, em); }
+      else { const inp = document.createElement('input'); inp.readOnly = true; inp.value = text; const em = document.createElement('em'); em.textContent = 'Copy this'; out.append(inp, em); inp.focus(); inp.select(); }
+      closeMenus();
+    });
+    menu.appendChild(item);
+  });
+  head.after(menu); menu.after(out);
+  const entry = { btn, menu };
+  menus.push(entry);
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = menu.hidden;
+    closeMenus(entry);
+    menu.hidden = !open; btn.setAttribute('aria-expanded', String(open));
+    if (open) menu.querySelector('button').focus();
+  });
+  menu.addEventListener('click', (e) => e.stopPropagation());
+});
+document.addEventListener('click', () => closeMenus());
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const open = menus.find((m) => !m.menu.hidden);
+  closeMenus();
+  if (open) open.btn.focus();
+});
+
+/* ---------- Minimap ---------- */
+const ul = document.querySelector('.minimap ul');
+const items = sections.map((sec) => {
+  const li = document.createElement('li');
+  const b = document.createElement('button');
+  b.innerHTML = `<span class="line"></span><span class="lbl">${sec.dataset.id} · ${sec.dataset.name}</span>`;
+  b.setAttribute('aria-label', `${sec.dataset.id}: ${sec.dataset.name}`);
+  b.addEventListener('click', () => sec.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  li.appendChild(b); ul.appendChild(li);
+  return li;
+});
+function syncMinimap() {
+  let best = 0, bestD = Infinity;
+  sections.forEach((s, i) => { const d = Math.abs(s.getBoundingClientRect().top - 24); if (d < bestD) { bestD = d; best = i; } });
+  items.forEach((li, i) => li.classList.toggle('active', i === best));
+}
+addEventListener('scroll', syncMinimap, { passive: true });
+syncMinimap();
+</script>
+</body>
+</html>
