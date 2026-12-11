@@ -44,9 +44,12 @@
     }
   }
 
-  /* Board toolbar: a sheen sweeps across New category on hover; the board name glints green after a rename. */
+  /*
+    Board toolbar: a sheen sweeps across New category on hover; the board name glints green after a rename. The glint
+    waits 0.3s, until the row has folded back in under the rename card, so the whole sweep plays on a visible name.
+  */
   --animate-toolbar-sheen: toolbar-sheen 0.85s cubic-bezier(0.3, 0.6, 0.3, 1) both;
-  --animate-name-glint: name-glint 1.1s ease both;
+  --animate-name-glint: name-glint 1.1s ease 0.3s both;
   /* New board's "Creating …" while it saves: the same glint, in white, on a loop. */
   --animate-creating-glint: name-glint 1.6s ease-in-out infinite;
 

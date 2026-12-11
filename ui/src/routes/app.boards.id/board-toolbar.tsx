@@ -22,8 +22,8 @@ import { blurSwap, blurSwapHidden } from '~/src/lib/ui/blur-swap'
 
 type Mode = 'idle' | 'rename' | 'delete' | 'share'
 
-// How long the name glints after a rename.
-const RENAMED_MS = 1300
+// How long the name glints after a rename: its 0.3s wait (animate-name-glint) and the 1.1s sweep, plus a little.
+const RENAMED_MS = 1600
 
 // One thing moves at a time: the dock's top edge. Contents only fade, after the edge starts moving.
 const EASE = [0.2, 0.8, 0.2, 1] as const
