@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smarf Rename Glint</title>
+<link rel="stylesheet" href="https://use.typekit.net/qbq1ozm.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;500;600;700&display=swap">
+<style>
+  /* ---------- Page chrome (neutral reading surface) ---------- */
+  :root {
+    --bg: #f5f5f4; --card: #ffffff; --ink: #1c1917; --mute: #78716c; --line: #e7e5e4;
+    --good: #15803d; --good-bg: #f0fdf4; --bad: #b91c1c; --bad-bg: #fef2f2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 48px 16px 96px; }
+  @media (min-width: 960px) { .wrap { margin-left: max(200px, calc((100vw - 980px) / 2)); margin-right: auto; padding-right: 24px; } }
+  .brief h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 20px; }
+  .chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 20px; }
+  .chip { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--mute); }
+  .chip b { display: block; color: var(--ink); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
+  .global { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 48px; }
+  .variation { margin-bottom: 64px; scroll-margin-top: 24px; }
+  .v-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .v-id { flex: none; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 7px; background: var(--ink); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+  .v-head h2 { font-size: 18px; margin: 0; flex: 1; }
+  .v-head .amt { font-size: 12px; color: var(--mute); white-space: nowrap; }
+  .pick, .ctl { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 7px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+  .pick:hover, .pick[aria-expanded="true"], .ctl:hover { border-color: #a8a29e; }
+  .ctl[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .pick:focus-visible, .ctl:focus-visible, .menu button:focus-visible, .minimap button:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  .menu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .menu[hidden] { display: none; }
+  .menu button { text-align: left; font: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; cursor: pointer; }
+  .menu button:hover { border-color: #a8a29e; }
+  .menu b { display: block; font-size: 13px; }
+  .menu span { font-size: 12px; color: var(--mute); }
+  @media (max-width: 640px) { .menu { grid-template-columns: 1fr; } }
+  .copied { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 13px; }
+  .copied[hidden] { display: none; }
+  .copied code, .copied input { flex: 1; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 7px 10px; color: var(--ink); min-width: 0; }
+  .copied em { font-style: normal; color: var(--good); font-weight: 600; white-space: nowrap; }
+  .frame { position: relative; border-radius: 12px; overflow: hidden; height: 200px; box-shadow: 0 0 0 1px var(--line), 0 20px 40px -24px rgba(0,0,0,.35); }
+  .controls { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; z-index: 5; }
+  .controls .ctl { font-size: 12px; padding: 3px 10px; background: rgb(255 255 255 / .92); }
+  .controls .ctl[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 12px; }
+  .note { border-radius: 9px; padding: 8px 12px; font-size: 13px; border: 1px solid; }
+  .note.good { background: var(--good-bg); border-color: #bbf7d0; }
+  .note.bad { background: var(--bad-bg); border-color: #fecaca; }
+  .note::before { font-weight: 700; margin-right: 6px; }
+  .note.good::before { content: "Good"; color: var(--good); }
+  .note.bad::before { content: "Bad"; color: var(--bad); }
+  .further h2 { font-size: 22px; margin: 0 0 12px; }
+  .further .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .further .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+  .further .card b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin-bottom: 4px; }
+  .minimap { position: fixed; left: 16px; top: 50%; transform: translateY(-50%); z-index: 50; display: none; }
+  @media (min-width: 960px) { .minimap { display: block; } }
+  .minimap ul { list-style: none; margin: 0; padding: 8px; border-radius: 10px; border: 1px solid transparent; }
+  .minimap:hover ul { background: var(--card); border-color: var(--line); }
+  .minimap button { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 5px 0; cursor: pointer; font: inherit; font-size: 12px; color: var(--mute); width: 100%; text-align: left; }
+  .minimap .line { flex: none; width: 14px; height: 2px; border-radius: 2px; background: #d6d3d1; transition: width .15s, background .15s; }
+  .minimap li.active .line { width: 26px; background: var(--ink); }
+  .minimap .lbl { display: none; white-space: nowrap; }
+  .minimap:hover .lbl { display: inline; }
+  .minimap li.active .lbl { color: var(--ink); font-weight: 600; }
+
+  /* ---------- The board, at real size: Smarf's look ---------- */
+  .app {
+    --z50: #fafafa; --z400: #9f9fa9; --z500: #71717b; --z600: #52525c; --z700: #3f3f46; --z800: #27272a; --z900: #18181b;
+    --g100: #dcfce7; --g200: #b9f8cf; --g300: #7bf1a8; --g400: #05df72; --g500: #00c950;
+    --p200: oklch(87% 0.065 274.039); --p300: oklch(78.5% 0.115 274.713); --p400: oklch(67.3% 0.182 276.935); --p500: oklch(58.5% 0.233 277.117); --p950: oklch(25.7% 0.09 281.288);
+    --slow: 1;
+    position: absolute; inset: 0; display: grid; place-items: center; color: var(--z50);
+    font-family: 'interstate', 'Overpass', ui-sans-serif, system-ui, sans-serif; font-weight: 500; font-size: 14px; line-height: 1.43; -webkit-font-smoothing: antialiased;
+    background-color: var(--z900);
+    background-image: radial-gradient(circle, var(--z600) 1.5px, transparent 1.5px), radial-gradient(circle, color-mix(in oklab, var(--z800), var(--z700) 40%) 1px, transparent 1px);
+    background-size: 64px 64px, 16px 16px; background-position: -32px 16px, -8px -8px;
+  }
+  .app.slow { --slow: 3; }
+  .app * { box-sizing: border-box; }
+  .app svg { display: block; }
+  .dockwrap { display: flex; align-items: flex-end; gap: 8px; }
+  .glass { border-radius: 12px; border: 1px solid rgb(255 255 255 / .1); background: rgb(39 39 42 / .6);
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / .7), 0 0 0 1px rgb(0 0 0 / .5), inset 0 1px 2px rgb(255 255 255 / .05);
+    backdrop-filter: blur(16px) saturate(1.5); -webkit-backdrop-filter: blur(16px) saturate(1.5); }
+  .dock-row { height: 44px; display: flex; align-items: center; padding: 0 4px; white-space: nowrap; }
+  .switcher { display: flex; align-items: center; width: 194px; height: 36px; padding: 0 6px 0 12px; border-radius: 8px; font-weight: 600; background: rgb(255 255 255 / .04); flex: none; }
+  .switcher .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--g500); }
+  .switcher .name { margin-left: 8px; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+  .switcher .chev { margin-left: 12px; color: var(--z500); }
+  .ibtns { display: flex; gap: 2px; margin-left: 4px; }
+  .ibtn { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; color: var(--z400); cursor: pointer; border: 0; background: none; }
+  .ibtn:hover { background: rgb(255 255 255 / .08); color: var(--z50); }
+  .metal { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 20px 0 16px; border-radius: 12px; font-weight: 700; color: #fff; white-space: nowrap;
+    border: 1px solid color-mix(in oklab, var(--p200) 40%, transparent);
+    background-image: linear-gradient(180deg, var(--p300) 0%, var(--p400) 42%, var(--p500) 58%, var(--p400) 100%);
+    box-shadow: 0 10px 15px -3px color-mix(in oklab, var(--p500) 45%, transparent), inset 0 1px 2px rgb(255 255 255 / .5);
+    text-shadow: 0 1px 1px color-mix(in oklab, var(--p950) 50%, transparent); }
+
+  /* ---------- The glints ---------- */
+  @keyframes name-glint { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  .clip { -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  /* Now: index.css bg-name-glint + animate-name-glint, as shipped */
+  .g-now { background-image: linear-gradient(100deg, var(--z50) 40%, var(--g300) 50%, var(--z50) 60%); background-size: 260% 100%;
+    animation: name-glint calc(1.1s * var(--slow)) ease both; }
+
+  /* A: a wider band, brighter at the core, a touch slower */
+  .g-a { background-image: linear-gradient(100deg, var(--z50) 34%, var(--g400) 44%, var(--g200) 50%, var(--g400) 56%, var(--z50) 66%); background-size: 240% 100%;
+    animation: name-glint calc(1.25s * var(--slow)) ease both; }
+
+  /* B: Now's band, with a soft green glow around the letters while it passes */
+  @keyframes name-halo { 0%, 100% { filter: drop-shadow(0 0 0 rgb(5 223 114 / 0)); } 45% { filter: drop-shadow(0 0 5px rgb(5 223 114 / .55)); } }
+  .g-b { background-image: linear-gradient(100deg, var(--z50) 38%, var(--g300) 50%, var(--z50) 62%); background-size: 260% 100%;
+    animation: name-glint calc(1.2s * var(--slow)) ease both, name-halo calc(1.2s * var(--slow)) ease both; }
+
+  /* C: the band leaves the name green behind it, which then cools back to white */
+  @keyframes name-afterglow {
+    0% { background-position: 100% 0; background-color: var(--g200); }
+    60% { background-position: 0 0; background-color: var(--g200); }
+    100% { background-position: 0 0; background-color: var(--z50); }
+  }
+  .g-c { background-image: linear-gradient(100deg, transparent 40%, var(--g300) 50%, var(--z50) 60%); background-size: 260% 100%;
+    animation: name-afterglow calc(1.6s * var(--slow)) ease both; }
+
+  /* D: Now's band, and the field behind the name flashes green with it */
+  @keyframes field-flash { 0%, 100% { background-color: rgb(255 255 255 / .04); } 35% { background-color: rgb(0 201 80 / .16); } }
+  .flash { animation: field-flash calc(1.2s * var(--slow)) ease both; }
+
+  /* ---------- In context: the rename card collapses back into the row (board-toolbar.tsx shrink / rowBack) ---------- */
+  .collapse .frame { height: 320px; }
+  .collapse .app { place-items: end center; padding-bottom: 24px; }
+  .card { overflow: hidden; height: 0; opacity: 0; contain: inline-size; }
+  .rowwrap { overflow: hidden; height: 44px; }
+  .glass:not(.instant) .card { transition: height calc(.3s * var(--slow)) cubic-bezier(.2,.8,.2,1), opacity calc(.1s * var(--slow)); }
+  .glass:not(.instant) .rowwrap { transition: height calc(.3s * var(--slow)) cubic-bezier(.2,.8,.2,1), opacity calc(.18s * var(--slow)) calc(.12s * var(--slow)); }
+  .glass.editing .card { height: var(--h); opacity: 1; }
+  .glass.editing .rowwrap { height: 0; opacity: 0; }
+  .rp { padding: 16px; }
+  .rp-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-weight: 700; }
+  .rp-x { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; color: var(--z400); }
+  .rp-in { height: 40px; border-radius: 8px; border: 1px solid var(--p400); background: var(--z900); padding: 0 12px; display: flex; align-items: center; font-weight: 600; }
+  .rp-f { margin-top: 12px; display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+  .rp-cancel { height: 36px; padding: 0 14px; display: flex; align-items: center; font-weight: 700; color: #d4d4d8; }
+  .rp-save { height: 36px; min-width: 88px; justify-content: center; padding: 0 16px; font-size: 14px; }
+  .rp-save.busy { opacity: .85; }
+
+  @media (prefers-reduced-motion: reduce) { .g-now, .g-a, .g-b, .g-c, .flash { animation: none; } }
+</style>
+</head>
+<body>
+<nav class="minimap" aria-label="Variations"><ul></ul></nav>
+<main class="wrap">
+  <section class="brief">
+    <h1>Make the rename glint easier to notice</h1>
+    <div class="chips">
+      <div class="chip"><b>Strength</b>Only 10–25% louder; it stays a glint.</div>
+      <div class="chip"><b>Keep</b>Green, one pass, left to right.</div>
+      <div class="chip"><b>Where</b>The board name in the toolbar dock.</div>
+      <div class="chip"><b>Try</b>Click the pencil, or Loop and compare.</div>
+    </div>
+    <div class="global">
+      <button class="ctl" data-all="replay">Replay all</button>
+      <button class="ctl" data-all="loop" aria-pressed="false">Loop all</button>
+      <button class="ctl" data-all="slow" aria-pressed="false">Slow ×3 all</button>
+    </div>
+  </section>
+
+  <section class="variation" data-id="Now" data-name="Green band, as shipped" data-glint="g-now" data-ms="1300">
+    <div class="v-head"><span class="v-id">Now</span><h2>Green band, as shipped</h2><span class="amt">1.1s</span><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">Calm, on-brand, reads as "saved".</div>
+      <div class="note bad">Narrow pale band; easy to miss mid-glance.</div>
+    </div>
+  </section>
+
+  <section class="variation collapse" data-id="Now2" data-name="As shipped, with the card collapsing" data-glint="g-now" data-ms="1300" data-delay="0">
+    <div class="v-head"><span class="v-id">Now2</span><h2>As shipped, with the card collapsing</h2><span class="amt">glint at 0ms</span><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note bad">The band is half across before the row has faded in.</div>
+      <div class="note bad">Your eye is still on the card folding away.</div>
+    </div>
+  </section>
+
+  <section class="variation collapse" data-id="E" data-name="Wait until the row has landed" data-glint="g-now" data-ms="1300" data-delay="300">
+    <div class="v-head"><span class="v-id">E</span><h2>Wait until the row has landed</h2><span class="amt">glint at 300ms</span><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">The whole sweep plays on a still, fully visible name.</div>
+      <div class="note good">Same band; only an animation delay changes.</div>
+    </div>
+  </section>
+
+  <section class="variation collapse" data-id="F" data-name="Land, a beat of rest, then glint" data-glint="g-now" data-ms="1300" data-delay="450">
+    <div class="v-head"><span class="v-id">F</span><h2>Land, a beat of rest, then glint</h2><span class="amt">glint at 450ms</span><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">Reads as its own event: "and it saved".</div>
+      <div class="note bad">The gap may feel like lag if you're watching closely.</div>
+    </div>
+  </section>
+
+  <section class="variation collapse" data-id="G" data-name="Wait 300ms, with A's brighter band" data-glint="g-a" data-ms="1450" data-delay="300">
+    <div class="v-head"><span class="v-id">G</span><h2>Wait 300ms, with A's brighter band</h2><span class="amt">glint at 300ms · 1.25s</span><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">Both fixes at once, if the delay alone isn't enough.</div>
+      <div class="note bad">May overshoot your 10–25% once the timing is fixed.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="A" data-name="Wider, brighter band" data-glint="g-a" data-ms="1450">
+    <div class="v-head"><span class="v-id">A</span><h2>Wider, brighter band</h2><span class="amt">≈ +10–15% · 1.25s</span><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">Same effect, just more of it; a one-line CSS change.</div>
+      <div class="note good">Saturated edges make the band read on white text.</div>
+      <div class="note bad">Smallest step; may still feel quiet.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="B" data-name="Band with a soft halo" data-glint="g-b" data-ms="1400">
+    <div class="v-head"><span class="v-id">B</span><h2>Band with a soft halo</h2><span class="amt">≈ +15–20% · 1.2s</span><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">Glow catches peripheral vision on the dark glass.</div>
+      <div class="note bad">A filter on the name; can fuzz the truncation fade.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="C" data-name="Green afterglow that cools to white" data-glint="g-c" data-ms="1800">
+    <div class="v-head"><span class="v-id">C</span><h2>Green afterglow that cools to white</h2><span class="amt">≈ +20–25% · 1.6s</span><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">The new name holds green for a beat: hard to miss.</div>
+      <div class="note good">Ties to the green Saved dot beside it.</div>
+      <div class="note bad">Longest; RENAMED_MS grows to about 1.8s.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="D" data-name="Band plus a field flash" data-glint="g-now" data-flash data-ms="1400">
+    <div class="v-head"><span class="v-id">D</span><h2>Band plus a field flash</h2><span class="amt">≈ +20% · 1.2s</span><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">Text glint untouched; the field adds the volume.</div>
+      <div class="note bad">Green field may read like a hover or selection.</div>
+    </div>
+  </section>
+
+  <section class="further">
+    <h2>Further Actions</h2>
+    <div class="cards">
+      <div class="card"><b>Explore</b>Explore from E with delays between 200 and 350ms.</div>
+      <div class="card"><b>Remix</b>Remix E with C's afterglow, if timing alone isn't enough.</div>
+      <div class="card"><b>Settle</b>Settle on E: the same glint, just after the row lands.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+const FILE = '.kier/explore/0006-rename-glint.html';
+const SVG = (d, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 20 20" fill="currentColor">${d}</svg>`;
+const ICON = {
+  chevrons: SVG('<path fill-rule="evenodd" d="M10.53 3.47a.75.75 0 0 0-1.06 0L6.22 6.72a.75.75 0 0 0 1.06 1.06L10 5.06l2.72 2.72a.75.75 0 1 0 1.06-1.06l-3.25-3.25Zm-4.31 9.81 3.25 3.25a.75.75 0 0 0 1.06 0l3.25-3.25a.75.75 0 1 0-1.06-1.06L10 14.94l-2.72-2.72a.75.75 0 0 0-1.06 1.06Z"/>'),
+  star: SVG('<path fill-rule="evenodd" d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401Z"/>', 20),
+  pencil: SVG('<path d="m5.433 13.917 1.262-3.155A4 4 0 0 1 7.58 9.42l6.92-6.918a2.121 2.121 0 0 1 3 3l-6.92 6.918c-.383.383-.84.685-1.343.886l-3.154 1.262a.5.5 0 0 1-.65-.65Z"/><path d="M3.5 5.75c0-.69.56-1.25 1.25-1.25H10A.75.75 0 0 0 10 3H4.75A2.75 2.75 0 0 0 2 5.75v9.5A2.75 2.75 0 0 0 4.75 18h9.5A2.75 2.75 0 0 0 17 15.25V10a.75.75 0 0 0-1.5 0v5.25c0 .69-.56 1.25-1.25 1.25h-9.5c-.69 0-1.25-.56-1.25-1.25v-9.5Z"/>', 20),
+  link: SVG('<path d="M12.232 4.232a2.5 2.5 0 0 1 3.536 3.536l-1.225 1.224a.75.75 0 0 0 1.061 1.06l1.224-1.224a4 4 0 0 0-5.656-5.656l-3 3a4 4 0 0 0 .225 5.865.75.75 0 0 0 .977-1.138 2.5 2.5 0 0 1-.142-3.667l3-3Z"/><path d="M11.603 7.963a.75.75 0 0 0-.977 1.138 2.5 2.5 0 0 1 .142 3.667l-3 3a2.5 2.5 0 0 1-3.536-3.536l1.225-1.224a.75.75 0 0 0-1.061-1.06l-1.224 1.224a4 4 0 1 0 5.656 5.656l3-3a4 4 0 0 0-.225-5.865Z"/>', 20),
+  dots: SVG('<path d="M3 10a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0ZM8.5 10a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0ZM15.5 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"/>', 20),
+  x: SVG('<path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"/>'),
+  folder: SVG('<path fill-rule="evenodd" d="M3.75 3A1.75 1.75 0 0 0 2 4.75v10.5c0 .966.784 1.75 1.75 1.75h12.5A1.75 1.75 0 0 0 18 15.25v-8.5A1.75 1.75 0 0 0 16.25 5h-4.836a.25.25 0 0 1-.177-.073L9.823 3.513A1.75 1.75 0 0 0 8.586 3H3.75ZM10 8a.75.75 0 0 1 .75.75v1.5h1.5a.75.75 0 0 1 0 1.5h-1.5v1.5a.75.75 0 0 1-1.5 0v-1.5h-1.5a.75.75 0 0 1 0-1.5h1.5v-1.5A.75.75 0 0 1 10 8Z"/>', 20)
+};
+// Each replay is a "rename": the name flips between these, then glints.
+const NAMES = ['Meta tier list', 'Pos 1 carries', 'Patch 7.40 picks'];
+
+const sections = [...document.querySelectorAll('.variation')];
+
+/* ---------- Docks, and the replay that mirrors justRenamed + RENAMED_MS ---------- */
+const players = sections.map((sec) => {
+  const app = sec.querySelector('.app');
+  const collapse = sec.classList.contains('collapse');
+  const card = collapse ? `<div class="card"><div class="rp">
+    <div class="rp-h">Rename board<span class="rp-x">${ICON.x}</span></div>
+    <div class="rp-in"></div>
+    <div class="rp-f"><span class="rp-cancel">Cancel</span><span class="metal rp-save">Save</span></div>
+  </div></div>` : '';
+  app.innerHTML = `<div class="dockwrap"><div class="glass">${card}<div class="rowwrap"><div class="dock-row">
+    <div class="switcher"><span class="dot"></span><span class="name">${NAMES[0]}</span><span class="chev">${ICON.chevrons}</span></div>
+    <div class="ibtns"><button class="ibtn" aria-label="Favorite">${ICON.star}</button><button class="ibtn rename" aria-label="Rename and replay">${ICON.pencil}</button><button class="ibtn" aria-label="Share">${ICON.link}</button><button class="ibtn" aria-label="More">${ICON.dots}</button></div>
+  </div></div></div><div class="metal">${ICON.folder}New category</div></div>`;
+  const glass = app.querySelector('.glass');
+  const cardEl = app.querySelector('.card');
+  if (cardEl) cardEl.style.setProperty('--h', `${cardEl.firstElementChild.offsetHeight}px`);
+  const controls = document.createElement('div');
+  controls.className = 'controls';
+  controls.innerHTML = '<button class="ctl" data-k="replay">Replay</button><button class="ctl" data-k="loop" aria-pressed="false">Loop</button><button class="ctl" data-k="slow" aria-pressed="false">Slow ×3</button>';
+  sec.querySelector('.frame').appendChild(controls);
+
+  const name = app.querySelector('.name');
+  const field = app.querySelector('.switcher');
+  const glint = sec.dataset.glint;
+  const flash = sec.hasAttribute('data-flash');
+  let i = 0, loop = null, timers = [];
+  const k = () => (app.classList.contains('slow') ? 3 : 1);
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  const stopGlint = () => { name.classList.remove('clip', glint); field.classList.remove('flash'); };
+
+  // justRenamed: the name remounts with the glint, then it's dropped after RENAMED_MS.
+  const glintNow = () => {
+    stopGlint();
+    void name.offsetWidth; // restart, like the key swap in board-toolbar-switcher.tsx
+    name.classList.add('clip', glint);
+    if (flash) field.classList.add('flash');
+    later(stopGlint, Number(sec.dataset.ms) * k());
+  };
+
+  // In context: the card is open with the new name, Save goes to Saving, the card collapses, the glint fires after the delay.
+  const OPEN = 700, SAVING = 350;
+  const delay = Number(sec.dataset.delay || 0);
+  const play = () => {
+    timers.forEach(clearTimeout); timers = [];
+    stopGlint();
+    i = (i + 1) % NAMES.length;
+    if (!collapse) { name.textContent = NAMES[i]; return glintNow(); }
+    const save = app.querySelector('.rp-save');
+    app.querySelector('.rp-in').textContent = NAMES[i];
+    save.textContent = 'Save'; save.classList.remove('busy');
+    glass.classList.add('instant', 'editing');
+    void glass.offsetWidth;
+    glass.classList.remove('instant');
+    later(() => { save.textContent = 'Saving'; save.classList.add('busy'); }, OPEN * k());
+    later(() => {
+      name.textContent = NAMES[i];
+      glass.classList.remove('editing');
+      later(glintNow, delay * k());
+    }, (OPEN + SAVING) * k());
+  };
+  const cycle = () => ((collapse ? OPEN + SAVING + delay : 0) + Number(sec.dataset.ms) + 1100) * k();
+  const setLoop = (on) => {
+    clearInterval(loop); loop = null;
+    controls.querySelector('[data-k="loop"]').setAttribute('aria-pressed', String(on));
+    if (on) { play(); loop = setInterval(play, cycle()); }
+  };
+  const setSlow = (on) => {
+    app.classList.toggle('slow', on);
+    controls.querySelector('[data-k="slow"]').setAttribute('aria-pressed', String(on));
+    if (loop) setLoop(true);
+  };
+  app.querySelector('.rename').addEventListener('click', play);
+  controls.addEventListener('click', (e) => {
+    const k = e.target.closest('[data-k]')?.dataset.k;
+    if (k === 'replay') play();
+    if (k === 'loop') setLoop(!loop);
+    if (k === 'slow') setSlow(!app.classList.contains('slow'));
+  });
+  return { play, setLoop, setSlow, isLoop: () => !!loop };
+});
+
+document.querySelectorAll('[data-all]').forEach((b) => b.addEventListener('click', () => {
+  const k = b.dataset.all;
+  if (k === 'replay') return players.forEach((p) => p.play());
+  const on = b.getAttribute('aria-pressed') !== 'true';
+  b.setAttribute('aria-pressed', String(on));
+  players.forEach((p) => (k === 'loop' ? p.setLoop(on) : p.setSlow(on)));
+}));
+
+// Play each once as it scrolls into view.
+const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
+  if (!e.isIntersecting) return;
+  players[sections.indexOf(e.target.closest('.variation'))].play();
+  seen.unobserve(e.target);
+}), { threshold: 0.6 });
+sections.forEach((s) => seen.observe(s.querySelector('.frame')));
+
+/* ---------- Pick menus (built from each canvas's id, name, and FILE) ---------- */
+const ACTIONS = [
+  { verb: 'Explore from this', hint: 'New variations in this direction', prompt: (id) => `Explore from ${id} in ${FILE}` },
+  { verb: 'Remix this', hint: 'Fork it and apply your changes', prompt: (id) => `Remix ${id} in ${FILE}:` },
+  { verb: 'Settle on this', hint: 'Build it into the toolbar', prompt: (id) => `Settle on ${id} in ${FILE}. Use it as target output and implementation reference. Build it in the codebase's conventions and tech stack.` }
+];
+const menus = [];
+function closeMenus(except) { menus.forEach((m) => { if (m !== except) { m.menu.hidden = true; m.btn.setAttribute('aria-expanded', 'false'); } }); }
+async function copy(text) {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch (e) {}
+  try {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok;
+  } catch (e) { return false; }
+}
+sections.forEach((sec) => {
+  const id = sec.dataset.id;
+  const head = sec.querySelector('.v-head');
+  const btn = head.querySelector('.pick');
+  btn.setAttribute('aria-haspopup', 'true');
+  btn.setAttribute('aria-label', `Pick ${id}: ${sec.dataset.name}`);
+  const menu = document.createElement('div'); menu.className = 'menu'; menu.hidden = true; menu.setAttribute('role', 'menu');
+  const out = document.createElement('div'); out.className = 'copied'; out.hidden = true;
+  ACTIONS.forEach((a) => {
+    const item = document.createElement('button'); item.setAttribute('role', 'menuitem');
+    item.innerHTML = `<b>${a.verb}</b><span>${a.hint}</span>`;
+    item.addEventListener('click', async () => {
+      const text = a.prompt(id);
+      const ok = await copy(text);
+      out.hidden = false; out.innerHTML = '';
+      if (ok) { const c = document.createElement('code'); c.textContent = text; const em = document.createElement('em'); em.textContent = 'Copied'; out.append(c, em); }
+      else { const inp = document.createElement('input'); inp.readOnly = true; inp.value = text; const em = document.createElement('em'); em.textContent = 'Copy this'; out.append(inp, em); inp.focus(); inp.select(); }
+      closeMenus();
+    });
+    menu.appendChild(item);
+  });
+  head.after(menu); menu.after(out);
+  const entry = { btn, menu };
+  menus.push(entry);
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = menu.hidden;
+    closeMenus(entry);
+    menu.hidden = !open; btn.setAttribute('aria-expanded', String(open));
+    if (open) menu.querySelector('button').focus();
+  });
+  menu.addEventListener('click', (e) => e.stopPropagation());
+});
+document.addEventListener('click', () => closeMenus());
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const open = menus.find((m) => !m.menu.hidden);
+  closeMenus();
+  if (open) open.btn.focus();
+});
+
+/* ---------- Minimap ---------- */
+const ul = document.querySelector('.minimap ul');
+const items = sections.map((sec) => {
+  const li = document.createElement('li');
+  const b = document.createElement('button');
+  b.innerHTML = `<span class="line"></span><span class="lbl">${sec.dataset.id} · ${sec.dataset.name}</span>`;
+  b.setAttribute('aria-label', `${sec.dataset.id}: ${sec.dataset.name}`);
+  b.addEventListener('click', () => sec.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  li.appendChild(b); ul.appendChild(li);
+  return li;
+});
+function syncMinimap() {
+  let best = 0, bestD = Infinity;
+  sections.forEach((s, i) => { const d = Math.abs(s.getBoundingClientRect().top - 24); if (d < bestD) { bestD = d; best = i; } });
+  items.forEach((li, i) => li.classList.toggle('active', i === best));
+}
+addEventListener('scroll', syncMinimap, { passive: true });
+syncMinimap();
+</script>
+</body>
+</html>
