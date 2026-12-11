@@ -165,6 +165,17 @@
   .v-e [data-state="done"] .c-chk path { animation: draw .35s ease-out both; }
   .v-e [data-state="error"] .c-bang { opacity: 1; transform: none; color: var(--r400); }
 
+  /* F: Now, but the saving dot pulses (Tailwind's animate-pulse) instead of pinging */
+  @keyframes pulse { 50% { opacity: .5; } }
+  .v-f .ind, .v-g .ind { display: grid; width: 8px; height: 8px; margin-right: 8px; }
+  .v-f .dot, .v-g .dot { display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--g500); transition: background-color .25s, box-shadow .25s; }
+  .v-f [data-state="saving"] .dot { background: var(--p400); animation: pulse 2s cubic-bezier(.4, 0, .6, 1) infinite; }
+  .v-f [data-state="error"] .dot, .v-g [data-state="error"] .dot { background: var(--r500); }
+
+  /* G: F's pulse, quicker and deeper, with a soft indigo halo that swells with it */
+  @keyframes pulse-halo { 0%, 100% { opacity: 1; box-shadow: 0 0 0 3px oklch(67.3% 0.182 276.935 / .28); } 50% { opacity: .35; box-shadow: 0 0 0 0 oklch(67.3% 0.182 276.935 / 0); } }
+  .v-g [data-state="saving"] .dot { background: var(--p400); animation: pulse-halo 1.2s ease-in-out infinite; }
+
   @media (prefers-reduced-motion: reduce) { .app *, .app *::before { animation: none !important; } }
 </style>
 </head>
@@ -241,12 +252,32 @@
     </div>
   </section>
 
+  <section class="variation" data-id="F" data-v="f" data-name="Now, but the saving dot pulses">
+    <div class="v-head"><span class="v-id">F</span><h2>Now, but the saving dot pulses</h2><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">Stays inside its 8px; nothing spills past the dot.</div>
+      <div class="note good">One-class change: animate-pulse for animate-ping.</div>
+      <div class="note bad">At 2s, a quick save may end mid-fade.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="G" data-v="g" data-name="Quicker, deeper pulse with a soft halo">
+    <div class="v-head"><span class="v-id">G</span><h2>Quicker, deeper pulse with a soft halo</h2><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">A full beat fits in the 1s saving hold.</div>
+      <div class="note good">Easier to catch than F, still calmer than the ping.</div>
+      <div class="note bad">Needs its own keyframes in index.css.</div>
+    </div>
+  </section>
+
   <section class="further">
     <h2>Further Actions</h2>
     <div class="cards">
-      <div class="card"><b>Explore</b>Explore from E: other glyphs for the chevron's slot.</div>
-      <div class="card"><b>Remix</b>Remix A with B's drawn check for the landing.</div>
-      <div class="card"><b>Settle</b>Settle on A: least change, and rest finally goes quiet.</div>
+      <div class="card"><b>Explore</b>Explore from F: pulse speeds between 1s and 2s.</div>
+      <div class="card"><b>Remix</b>Remix F with A's green glow as the save lands.</div>
+      <div class="card"><b>Settle</b>Settle on F: the one-class fix for the ping.</div>
     </div>
   </section>
 </main>
