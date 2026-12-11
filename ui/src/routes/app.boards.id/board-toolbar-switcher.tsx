@@ -55,10 +55,14 @@ const BoardToolbarSwitcher: React.FC<Props> = ({ status, justRenamed, anchor }) 
           'flex h-9 w-48.5 shrink-0 cursor-pointer items-center rounded-lg pr-1.5 pl-3 font-semibold transition-colors duration-150',
           'bg-white/4 hover:bg-white/8 focus-visible:ring-focus data-popup-open:bg-white/8'
         )}>
-        <span className="relative size-2 shrink-0">
-          <span className={cn('absolute inset-0 rounded-full transition-colors duration-250', STATUS_DOT[status])} />
-          {status === 'saving' && <span className="absolute inset-0 animate-ping rounded-full bg-primary-400" />}
-        </span>
+        {/* The dot pulses while saving: it stays within its 8px, calmer than a ping. */}
+        <span
+          className={cn(
+            'size-2 shrink-0 rounded-full transition-colors duration-250',
+            STATUS_DOT[status],
+            status === 'saving' && 'motion-safe:animate-pulse'
+          )}
+        />
         <output className="sr-only">{STATUS_LABEL[status]}</output>
 
         <BoardToolbarTooltip label={board.name} disabled={!isTruncated}>
