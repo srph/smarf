@@ -44,6 +44,43 @@ Makefile      entry points above
 - Keep API and UI in step: response shapes live in `ui/src/types/api.ts`.
 - Never commit `.env` files.
 
+## Verification
+
+### Checks
+
+Before committing, these pass (details in each AGENTS.md):
+
+```bash
+cd api && valet php --site=smarf vendor/bin/phpunit   # the API has no linter
+cd ui && npm run typecheck && npm run lint && npm run format:check && npm test
+```
+
+### Browser testing
+
+Tests miss resizing, drags and dependency changes. Check those in a browser.
+
+- Start both servers: `make start:api` and `make start:web`.
+- Sign-in is Discord-only, which agents can't complete. Use `dev:session` instead:
+
+```bash
+cd api && valet php --site=smarf artisan dev:session [username]
+```
+
+- It prints a Sanctum token for a user, found by Discord username.
+- An unknown username (default `dev`) becomes a demo user with two boards.
+- An existing user is signed in as-is and never changed.
+- Each run revokes that user's earlier `dev:session` tokens.
+- It only runs when `APP_ENV=local`.
+
+Use the token:
+
+- curl: `-H "Authorization: Bearer $TOKEN"` against the API.
+- Browser: on the UI's address (port 13000), run this, then reload:
+  `document.cookie = 'smarf-oauth-token=' + encodeURIComponent(TOKEN) + '; path=/'`
+- Drags: dnd-kit misses fast drags. Send PointerEvents about 16ms apart.
+
+Do not add a login route.
+
 ## Showcase
 
 - Update it only when asked; it doesn't follow UI changes.
