@@ -40,8 +40,6 @@ const BoardToolbar: React.FC = () => {
 
   const navigate = useNavigate()
 
-  const status = useToolbarSaveStatus(board.slug)
-
   const handoff = useNewBoardHandoff()
 
   const { mutate: favoriteBoard } = useFavoriteBoardMutation(board.slug)
@@ -49,6 +47,9 @@ const BoardToolbar: React.FC = () => {
   const { mutate: duplicateBoard, isPending: isDuplicating } = useDuplicateBoardMutation(board.slug)
 
   const [mode, setMode] = useState<Mode>('idle')
+
+  // Hidden while a card is open: the card shows its own save.
+  const status = useToolbarSaveStatus(board.slug, mode !== 'idle')
 
   const [justRenamed, setJustRenamed] = useState(false)
 
