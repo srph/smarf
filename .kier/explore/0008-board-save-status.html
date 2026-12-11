@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smarf Save Status</title>
+<link rel="stylesheet" href="https://use.typekit.net/qbq1ozm.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;500;600;700&display=swap">
+<style>
+  /* ---------- Page chrome (neutral reading surface) ---------- */
+  :root {
+    --bg: #f5f5f4; --card: #ffffff; --ink: #1c1917; --mute: #78716c; --line: #e7e5e4;
+    --good: #15803d; --good-bg: #f0fdf4; --bad: #b91c1c; --bad-bg: #fef2f2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 48px 16px 96px; }
+  @media (min-width: 960px) { .wrap { margin-left: max(200px, calc((100vw - 980px) / 2)); margin-right: auto; padding-right: 24px; } }
+  .brief h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 20px; }
+  .chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 48px; }
+  .chip { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--mute); }
+  .chip b { display: block; color: var(--ink); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
+  .variation { margin-bottom: 64px; scroll-margin-top: 24px; }
+  .v-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .v-id { flex: none; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 7px; background: var(--ink); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+  .v-head h2 { font-size: 18px; margin: 0; flex: 1; }
+  .pick, .ctl { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 7px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+  .pick:hover, .pick[aria-expanded="true"], .ctl:hover { border-color: #a8a29e; }
+  .ctl[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .pick:focus-visible, .ctl:focus-visible, .menu button:focus-visible, .minimap button:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  .menu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .menu[hidden] { display: none; }
+  .menu button { text-align: left; font: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; cursor: pointer; }
+  .menu button:hover { border-color: #a8a29e; }
+  .menu b { display: block; font-size: 13px; }
+  .menu span { font-size: 12px; color: var(--mute); }
+  @media (max-width: 640px) { .menu { grid-template-columns: 1fr; } }
+  .copied { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 13px; }
+  .copied[hidden] { display: none; }
+  .copied code, .copied input { flex: 1; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 7px 10px; color: var(--ink); min-width: 0; }
+  .copied em { font-style: normal; color: var(--good); font-weight: 600; white-space: nowrap; }
+  .frame { position: relative; border-radius: 12px; overflow-x: auto; box-shadow: 0 0 0 1px var(--line), 0 20px 40px -24px rgba(0,0,0,.35); }
+  .controls { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; z-index: 5; }
+  .ctl.sm { font-size: 12px; padding: 3px 10px; background: rgb(255 255 255 / .92); }
+  .ctl.sm[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 12px; }
+  .note { border-radius: 9px; padding: 8px 12px; font-size: 13px; border: 1px solid; }
+  .note.good { background: var(--good-bg); border-color: #bbf7d0; }
+  .note.bad { background: var(--bad-bg); border-color: #fecaca; }
+  .note::before { font-weight: 700; margin-right: 6px; }
+  .note.good::before { content: "Good"; color: var(--good); }
+  .note.bad::before { content: "Bad"; color: var(--bad); }
+  .further h2 { font-size: 22px; margin: 0 0 12px; }
+  .further .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .further .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+  .further .card b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin-bottom: 4px; }
+  .minimap { position: fixed; left: 16px; top: 50%; transform: translateY(-50%); z-index: 50; display: none; }
+  @media (min-width: 960px) { .minimap { display: block; } }
+  .minimap ul { list-style: none; margin: 0; padding: 8px; border-radius: 10px; border: 1px solid transparent; }
+  .minimap:hover ul { background: var(--card); border-color: var(--line); }
+  .minimap button { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 5px 0; cursor: pointer; font: inherit; font-size: 12px; color: var(--mute); width: 100%; text-align: left; }
+  .minimap .line { flex: none; width: 14px; height: 2px; border-radius: 2px; background: #d6d3d1; transition: width .15s, background .15s; }
+  .minimap li.active .line { width: 26px; background: var(--ink); }
+  .minimap .lbl { display: none; white-space: nowrap; }
+  .minimap:hover .lbl { display: inline; }
+  .minimap li.active .lbl { color: var(--ink); font-weight: 600; }
+
+  /* ---------- The board, at real size: Smarf's look ---------- */
+  .app {
+    --z50: #fafafa; --z300: #d4d4d8; --z400: #9f9fa9; --z500: #71717b; --z600: #52525c; --z700: #3f3f46; --z800: #27272a; --z900: #18181b;
+    --g300: #7bf1a8; --g400: #05df72; --g500: #00c950; --r300: #ffa2a2; --r400: #ff6467; --r500: #fb2c36;
+    --p200: oklch(87% 0.065 274.039); --p300: oklch(78.5% 0.115 274.713); --p400: oklch(67.3% 0.182 276.935); --p500: oklch(58.5% 0.233 277.117); --p950: oklch(25.7% 0.09 281.288);
+    min-width: 660px; padding: 60px 24px 36px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 28px 64px; color: var(--z50);
+    font-family: 'interstate', 'Overpass', ui-sans-serif, system-ui, sans-serif; font-weight: 500; font-size: 14px; line-height: 1.43; -webkit-font-smoothing: antialiased;
+    background-color: var(--z900);
+    background-image: radial-gradient(circle, var(--z600) 1.5px, transparent 1.5px), radial-gradient(circle, color-mix(in oklab, var(--z800), var(--z700) 40%) 1px, transparent 1px);
+    background-size: 64px 64px, 16px 16px; background-position: -32px 16px, -8px -8px;
+  }
+  .app * { box-sizing: border-box; }
+  .app svg { display: block; }
+  .comp { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .seg { display: flex; gap: 4px; }
+  .seg .ctl { font-family: ui-sans-serif, system-ui, sans-serif; background: rgb(255 255 255 / .06); border-color: rgb(255 255 255 / .14); color: #d6d3d1; }
+  .seg .ctl:hover { border-color: rgb(255 255 255 / .3); }
+  .seg .ctl[aria-pressed="true"] { background: #fff; border-color: #fff; color: var(--ink); }
+  .dockwrap { display: flex; align-items: flex-end; gap: 8px; }
+  .glass { border-radius: 12px; border: 1px solid rgb(255 255 255 / .1); background: rgb(39 39 42 / .6);
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / .7), 0 0 0 1px rgb(0 0 0 / .5), inset 0 1px 2px rgb(255 255 255 / .05);
+    backdrop-filter: blur(16px) saturate(1.5); -webkit-backdrop-filter: blur(16px) saturate(1.5); }
+  .dock-row { height: 44px; display: flex; align-items: center; padding: 0 4px; white-space: nowrap; }
+  .ibtns { display: flex; gap: 2px; margin-left: 4px; }
+  .ibtn { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; color: var(--z400); border: 0; background: none; }
+  .metal { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 20px 0 16px; border-radius: 12px; font-weight: 700; color: #fff; white-space: nowrap;
+    border: 1px solid color-mix(in oklab, var(--p200) 40%, transparent);
+    background-image: linear-gradient(180deg, var(--p300) 0%, var(--p400) 42%, var(--p500) 58%, var(--p400) 100%);
+    box-shadow: 0 10px 15px -3px color-mix(in oklab, var(--p500) 45%, transparent), inset 0 1px 2px rgb(255 255 255 / .5);
+    text-shadow: 0 1px 1px color-mix(in oklab, var(--p950) 50%, transparent); }
+  .pill { display: none; align-items: center; gap: 6px; height: 28px; margin: 0 4px 0 12px; padding: 0 10px; border-radius: 6px; background: rgb(251 44 54 / .16); font-size: 12px; font-weight: 600; color: #ffc9c9; }
+  .pill svg { color: var(--r400); }
+  [data-state="error"] .pill { display: flex; }
+
+  /* ---------- The switcher field (board-toolbar-switcher.tsx), with every part any variation uses ---------- */
+  .sw { position: relative; flex: none; display: flex; align-items: center; width: 194px; height: 36px; padding: 0 6px 0 12px; border-radius: 8px; font-weight: 600; background: rgb(255 255 255 / .04); transition: background-color .15s; cursor: pointer; }
+  .sw:hover { background: rgb(255 255 255 / .08); }
+  .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .nm { display: block; overflow: hidden; white-space: nowrap; }
+  .chev { margin-left: 12px; color: var(--z500); display: grid; width: 16px; height: 16px; place-items: center; }
+  .chev > *, .ind > * { grid-area: 1 / 1; }
+  .ind, .sub, .hair, .dot, .ping, .arc, .chk, .bang { display: none; }
+  .c-arc, .c-chk, .c-bang { opacity: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes ping { 75%, 100% { transform: scale(2); opacity: 0; } }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+  /* Now: green at rest, indigo with a ping while saving, red on error */
+  .v-now .ind { display: grid; width: 8px; height: 8px; margin-right: 8px; }
+  .v-now .dot, .v-now .ping { width: 8px; height: 8px; border-radius: 50%; }
+  .v-now .dot { display: block; background: var(--g500); transition: background-color .25s; }
+  .v-now [data-state="saving"] .dot { background: var(--p400); }
+  .v-now [data-state="saving"] .ping { display: block; background: var(--p400); animation: ping 1s cubic-bezier(0, 0, .2, 1) infinite; }
+  .v-now [data-state="error"] .dot { background: var(--r500); }
+
+  /* A: dim at rest, breathes indigo while saving, blinks green as it lands, then cools */
+  @keyframes breathe { 0%, 100% { opacity: .5; transform: scale(.7); } 50% { opacity: 1; transform: scale(1); } }
+  .v-a .ind { display: grid; width: 8px; height: 8px; margin-right: 8px; }
+  .v-a .dot { display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--z600); transition: background-color .8s, box-shadow .8s; }
+  .v-a [data-state="saving"] .dot { background: var(--p400); animation: breathe 1.3s ease-in-out infinite; transition-duration: .2s; }
+  .v-a [data-state="done"] .dot { background: var(--g400); box-shadow: 0 0 0 3px rgb(5 223 114 / .18), 0 0 8px rgb(5 223 114 / .6); transition-duration: .15s; }
+  .v-a [data-state="error"] .dot { background: var(--r500); box-shadow: 0 0 0 3px rgb(251 44 54 / .2); }
+
+  /* B: a quiet check at rest; an arc while saving; the check draws in green as it lands */
+  .v-b .ind { display: grid; width: 14px; height: 14px; margin-right: 8px; }
+  .v-b .arc, .v-b .chk, .v-b .bang { display: block; opacity: 0; transition: opacity .2s, color .8s; }
+  .v-b .chk { opacity: 1; color: var(--z600); }
+  .v-b [data-state="saving"] .chk, .v-b [data-state="error"] .chk { opacity: 0; }
+  .v-b [data-state="saving"] .arc { opacity: 1; color: var(--p400); }
+  .v-b .arc svg, .v-e .c-arc svg { animation: spin .8s linear infinite; }
+  .v-b [data-state="done"] .chk { color: var(--g400); transition-duration: .15s; }
+  .v-b [data-state="done"] .chk path { animation: draw .35s ease-out both; }
+  .v-b [data-state="error"] .bang { opacity: 1; color: var(--r400); }
+
+  /* C: no dot; a status line under the name, which also carries the error */
+  .v-c .nm { font-size: 13px; line-height: 16px; }
+  .v-c .sub { display: block; position: relative; height: 13px; font-size: 11px; line-height: 13px; font-weight: 500; }
+  .v-c .sub span { position: absolute; inset: 0; opacity: 0; color: var(--z500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .2s, color .8s; }
+  .v-c [data-state="saved"] .s-saved, .v-c [data-state="done"] .s-saved { opacity: 1; }
+  .v-c [data-state="done"] .s-saved { color: var(--g300); transition-duration: .2s, .15s; }
+  .v-c [data-state="saving"] .s-saving { opacity: 1; color: var(--p300); }
+  .v-c [data-state="error"] .s-error { opacity: 1; color: var(--r300); }
+  .v-c .pill { display: none; }
+
+  /* D: no dot; a hairline along the field's bottom edge */
+  @keyframes sweep { from { background-position: -80% 0; } to { background-position: 180% 0; } }
+  .v-d .hair { display: block; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; border-radius: 2px; opacity: 0; background-color: var(--g500); transition: opacity .9s; }
+  .v-d [data-state="saving"] .hair { opacity: 1; transition-duration: .15s; background: linear-gradient(90deg, transparent, var(--p400), transparent) no-repeat; background-size: 45% 100%; animation: sweep 1s ease-in-out infinite; }
+  .v-d [data-state="done"] .hair { opacity: 1; transition-duration: .15s; }
+  .v-d [data-state="error"] .hair { opacity: 1; background-color: var(--r500); transition-duration: .15s; }
+
+  /* E: no dot; the chevron hands its slot to the status, then takes it back */
+  .v-e .chev > * { transition: opacity .2s, transform .2s; }
+  .v-e .c-arc, .v-e .c-chk, .v-e .c-bang { transform: scale(.5); }
+  .v-e [data-state="saving"] .c-chev, .v-e [data-state="done"] .c-chev, .v-e [data-state="error"] .c-chev { opacity: 0; transform: scale(.5); }
+  .v-e [data-state="saving"] .c-arc { opacity: 1; transform: none; color: var(--p400); }
+  .v-e [data-state="done"] .c-chk { opacity: 1; transform: none; color: var(--g400); }
+  .v-e [data-state="done"] .c-chk path { animation: draw .35s ease-out both; }
+  .v-e [data-state="error"] .c-bang { opacity: 1; transform: none; color: var(--r400); }
+
+  @media (prefers-reduced-motion: reduce) { .app *, .app *::before { animation: none !important; } }
+</style>
+</head>
+<body>
+<nav class="minimap" aria-label="Variations"><ul></ul></nav>
+<main class="wrap">
+  <section class="brief">
+    <h1>A save indicator that says more with less</h1>
+    <div class="chips">
+      <div class="chip"><b>Keep</b>The dock, the 194px field, the 1s saving hold.</div>
+      <div class="chip"><b>Problem</b>A green dot that never moves reads as "online".</div>
+      <div class="chip"><b>States</b>Saved, Saving, Just saved, Couldn't save.</div>
+      <div class="chip"><b>Try</b>Toggle a state, or Play save and Play failure.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="Now" data-v="now" data-name="Green dot, indigo ping while saving">
+    <div class="v-head"><span class="v-id">Now</span><h2>Green dot, indigo ping while saving</h2><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">Always there; three colours, easy to learn.</div>
+      <div class="note bad">Green at rest reads as "online", not "saved".</div>
+      <div class="note bad">The ping is the loudest thing in the dock.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="A" data-v="a" data-name="Dim dot that breathes, then blinks green">
+    <div class="v-head"><span class="v-id">A</span><h2>Dim dot that breathes, then blinks green</h2><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">Quiet at rest; colour only when something happens.</div>
+      <div class="note good">Smallest change: same dot, new colours and keyframes.</div>
+      <div class="note bad">A grey dot means little on its own.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="B" data-v="b" data-name="Arc that resolves into a check">
+    <div class="v-head"><span class="v-id">B</span><h2>Arc that resolves into a check</h2><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">Familiar glyphs; no colour code to learn.</div>
+      <div class="note good">The check drawing in is a clear "done".</div>
+      <div class="note bad">A spinner says "wait", but saves never block.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="C" data-v="c" data-name="Status line under the name">
+    <div class="v-head"><span class="v-id">C</span><h2>Status line under the name</h2><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">Words, not a code; the error folds in, no pill.</div>
+      <div class="note bad">Name drops to 13px; two lines feel tight.</div>
+      <div class="note bad">Text flickers under the name on every save.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="D" data-v="d" data-name="Hairline along the field's bottom edge">
+    <div class="v-head"><span class="v-id">D</span><h2>Hairline along the field's bottom edge</h2><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">The name gets the dot's 16px back.</div>
+      <div class="note good">The sweep reads as background work.</div>
+      <div class="note bad">2px is easy to miss, even in red.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="E" data-v="e" data-name="Status borrows the chevron's slot">
+    <div class="v-head"><span class="v-id">E</span><h2>Status borrows the chevron's slot</h2><button class="pick" aria-expanded="false">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">Nothing at rest; the field is just a select.</div>
+      <div class="note good">The name never shifts or shares space.</div>
+      <div class="note bad">Mid-save, the menu cue briefly disappears.</div>
+    </div>
+  </section>
+
+  <section class="further">
+    <h2>Further Actions</h2>
+    <div class="cards">
+      <div class="card"><b>Explore</b>Explore from E: other glyphs for the chevron's slot.</div>
+      <div class="card"><b>Remix</b>Remix A with B's drawn check for the landing.</div>
+      <div class="card"><b>Settle</b>Settle on A: least change, and rest finally goes quiet.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+const FILE = '.kier/explore/0008-board-save-status.html';
+const NAME = 'Patch 7.40 picks';
+const SVG = (d, s = 16, attrs = 'fill="currentColor"') => `<svg width="${s}" height="${s}" viewBox="0 0 20 20" ${attrs}>${d}</svg>`;
+const ICON = {
+  chevrons: SVG('<path fill-rule="evenodd" d="M10.53 3.47a.75.75 0 0 0-1.06 0L6.22 6.72a.75.75 0 0 0 1.06 1.06L10 5.06l2.72 2.72a.75.75 0 1 0 1.06-1.06l-3.25-3.25Zm-4.31 9.81 3.25 3.25a.75.75 0 0 0 1.06 0l3.25-3.25a.75.75 0 1 0-1.06-1.06L10 14.94l-2.72-2.72a.75.75 0 0 0-1.06 1.06Z"/>'),
+  star: SVG('<path fill-rule="evenodd" d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401Z"/>', 20),
+  pencil: SVG('<path d="m5.433 13.917 1.262-3.155A4 4 0 0 1 7.58 9.42l6.92-6.918a2.121 2.121 0 0 1 3 3l-6.92 6.918c-.383.383-.84.685-1.343.886l-3.154 1.262a.5.5 0 0 1-.65-.65Z"/><path d="M3.5 5.75c0-.69.56-1.25 1.25-1.25H10A.75.75 0 0 0 10 3H4.75A2.75 2.75 0 0 0 2 5.75v9.5A2.75 2.75 0 0 0 4.75 18h9.5A2.75 2.75 0 0 0 17 15.25V10a.75.75 0 0 0-1.5 0v5.25c0 .69-.56 1.25-1.25 1.25h-9.5c-.69 0-1.25-.56-1.25-1.25v-9.5Z"/>', 20),
+  link: SVG('<path d="M12.232 4.232a2.5 2.5 0 0 1 3.536 3.536l-1.225 1.224a.75.75 0 0 0 1.061 1.06l1.224-1.224a4 4 0 0 0-5.656-5.656l-3 3a4 4 0 0 0 .225 5.865.75.75 0 0 0 .977-1.138 2.5 2.5 0 0 1-.142-3.667l3-3Z"/><path d="M11.603 7.963a.75.75 0 0 0-.977 1.138 2.5 2.5 0 0 1 .142 3.667l-3 3a2.5 2.5 0 0 1-3.536-3.536l1.225-1.224a.75.75 0 0 0-1.061-1.06l-1.224 1.224a4 4 0 1 0 5.656 5.656l3-3a4 4 0 0 0-.225-5.865Z"/>', 20),
+  dots: SVG('<path d="M3 10a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0ZM8.5 10a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0ZM15.5 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"/>', 20),
+  folder: SVG('<path fill-rule="evenodd" d="M3.75 3A1.75 1.75 0 0 0 2 4.75v10.5c0 .966.784 1.75 1.75 1.75h12.5A1.75 1.75 0 0 0 18 15.25v-8.5A1.75 1.75 0 0 0 16.25 5h-4.836a.25.25 0 0 1-.177-.073L9.823 3.513A1.75 1.75 0 0 0 8.586 3H3.75ZM10 8a.75.75 0 0 1 .75.75v1.5h1.5a.75.75 0 0 1 0 1.5h-1.5v1.5a.75.75 0 0 1-1.5 0v-1.5h-1.5a.75.75 0 0 1 0-1.5h1.5v-1.5A.75.75 0 0 1 10 8Z"/>', 20),
+  bang: (s) => SVG('<path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/>', s),
+  arc: (s) => SVG('<circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="2.5"/><path d="M10 3a7 7 0 0 1 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>', s, ''),
+  check: (s) => SVG('<path d="M4.5 10.5l3.5 3.5 7.5-8.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1"/>', s, '')
+};
+
+const STATES = [['saved', 'Saved'], ['saving', 'Saving'], ['done', 'Just saved'], ['error', "Couldn't save"]];
+
+const field = (state) => `<div class="sw" data-state="${state}">
+  <span class="ind"><span class="dot"></span><span class="ping"></span><span class="arc">${ICON.arc(14)}</span><span class="chk">${ICON.check(14)}</span><span class="bang">${ICON.bang(14)}</span></span>
+  <span class="txt"><span class="nm">${NAME}</span><span class="sub"><span class="s-saved">Saved</span><span class="s-saving">Saving…</span><span class="s-error">Couldn't save · change undone</span></span></span>
+  <span class="chev"><span class="c-chev">${ICON.chevrons}</span><span class="c-arc">${ICON.arc(14)}</span><span class="c-chk">${ICON.check(14)}</span><span class="c-bang">${ICON.bang(16)}</span></span>
+  <span class="hair"></span>
+</div>`;
+
+const dock = () => `<div class="dockwrap"><div class="glass" data-state="saved"><div class="dock-row">${field('saved')}
+  <div class="ibtns"><span class="ibtn">${ICON.star}</span><span class="ibtn">${ICON.pencil}</span><span class="ibtn">${ICON.link}</span><span class="ibtn">${ICON.dots}</span></div>
+  <span class="pill">${ICON.bang(16)}Couldn't save. Change undone.</span>
+</div></div><div class="metal">${ICON.folder}New category</div></div>`;
+
+const sections = [...document.querySelectorAll('.variation')];
+
+/* ---------- Canvases: the field alone with a state toggle, and the dock with a played save ---------- */
+const players = sections.map((sec) => {
+  const app = sec.querySelector('.app');
+  app.classList.add(`v-${sec.dataset.v}`);
+  app.innerHTML = `<div class="comp">${field('saved')}<div class="seg">${STATES.map(([s, l]) => `<button class="ctl sm" data-s="${s}" aria-pressed="${s === 'saved'}">${l}</button>`).join('')}</div></div>${dock()}`;
+  const controls = document.createElement('div');
+  controls.className = 'controls';
+  controls.innerHTML = '<button class="ctl sm" data-k="save">Play save</button><button class="ctl sm" data-k="fail">Play failure</button>';
+  sec.querySelector('.frame').appendChild(controls);
+
+  const comp = app.querySelector('.comp .sw');
+  const glass = app.querySelector('.glass');
+  const docked = glass.querySelector('.sw');
+  const set = (el, s) => { el.dataset.state = s; };
+  const setDock = (s) => { set(glass, s); set(docked, s); };
+
+  app.querySelector('.seg').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-s]');
+    if (!b) return;
+    app.querySelectorAll('.seg .ctl').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    set(comp, 'saved'); void comp.offsetWidth; // restart one-shot animations (the check drawing in)
+    set(comp, b.dataset.s);
+  });
+
+  // Mirrors useToolbarSaveStatus: "saving" is held at least a second, then lands as saved (a beat of "just saved") or error.
+  let timers = [];
+  const play = (fail) => {
+    timers.forEach(clearTimeout); timers = [];
+    setDock('saving');
+    timers.push(setTimeout(() => {
+      setDock(fail ? 'error' : 'done');
+      if (!fail) timers.push(setTimeout(() => setDock('saved'), 1500));
+    }, 1400));
+  };
+  controls.addEventListener('click', (e) => {
+    const k = e.target.closest('[data-k]')?.dataset.k;
+    if (k) play(k === 'fail');
+  });
+  return { play };
+});
+
+// Play a save once as each canvas scrolls into view.
+const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
+  if (!e.isIntersecting) return;
+  players[sections.indexOf(e.target.closest('.variation'))].play(false);
+  seen.unobserve(e.target);
+}), { threshold: 0.6 });
+sections.forEach((s) => seen.observe(s.querySelector('.frame')));
+
+/* ---------- Pick menus (built from each canvas's id, name, and FILE) ---------- */
+const ACTIONS = [
+  { verb: 'Explore from this', hint: 'New variations in this direction', prompt: (id) => `Explore from ${id} in ${FILE}` },
+  { verb: 'Remix this', hint: 'Fork it and apply your changes', prompt: (id) => `Remix ${id} in ${FILE}:` },
+  { verb: 'Settle on this', hint: 'Build it into the toolbar', prompt: (id) => `Settle on ${id} in ${FILE}. Use it as target output and implementation reference. Build it in the codebase's conventions and tech stack.` }
+];
+const menus = [];
+function closeMenus(except) { menus.forEach((m) => { if (m !== except) { m.menu.hidden = true; m.btn.setAttribute('aria-expanded', 'false'); } }); }
+async function copy(text) {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch (e) {}
+  try {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok;
+  } catch (e) { return false; }
+}
+sections.forEach((sec) => {
+  const id = sec.dataset.id;
+  const head = sec.querySelector('.v-head');
+  const btn = head.querySelector('.pick');
+  btn.setAttribute('aria-haspopup', 'true');
+  btn.setAttribute('aria-label', `Pick ${id}: ${sec.dataset.name}`);
+  const menu = document.createElement('div'); menu.className = 'menu'; menu.hidden = true; menu.setAttribute('role', 'menu');
+  const out = document.createElement('div'); out.className = 'copied'; out.hidden = true;
+  ACTIONS.forEach((a) => {
+    const item = document.createElement('button'); item.setAttribute('role', 'menuitem');
+    item.innerHTML = `<b>${a.verb}</b><span>${a.hint}</span>`;
+    item.addEventListener('click', async () => {
+      const text = a.prompt(id);
+      const ok = await copy(text);
+      out.hidden = false; out.innerHTML = '';
+      if (ok) { const c = document.createElement('code'); c.textContent = text; const em = document.createElement('em'); em.textContent = 'Copied'; out.append(c, em); }
+      else { const inp = document.createElement('input'); inp.readOnly = true; inp.value = text; const em = document.createElement('em'); em.textContent = 'Copy this'; out.append(inp, em); inp.focus(); inp.select(); }
+      closeMenus();
+    });
+    menu.appendChild(item);
+  });
+  head.after(menu); menu.after(out);
+  const entry = { btn, menu };
+  menus.push(entry);
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = menu.hidden;
+    closeMenus(entry);
+    menu.hidden = !open; btn.setAttribute('aria-expanded', String(open));
+    if (open) menu.querySelector('button').focus();
+  });
+  menu.addEventListener('click', (e) => e.stopPropagation());
+});
+document.addEventListener('click', () => closeMenus());
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const open = menus.find((m) => !m.menu.hidden);
+  closeMenus();
+  if (open) open.btn.focus();
+});
+
+/* ---------- Minimap ---------- */
+const ul = document.querySelector('.minimap ul');
+const items = sections.map((sec) => {
+  const li = document.createElement('li');
+  const b = document.createElement('button');
+  b.innerHTML = `<span class="line"></span><span class="lbl">${sec.dataset.id} · ${sec.dataset.name}</span>`;
+  b.setAttribute('aria-label', `${sec.dataset.id}: ${sec.dataset.name}`);
+  b.addEventListener('click', () => sec.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  li.appendChild(b); ul.appendChild(li);
+  return li;
+});
+function syncMinimap() {
+  let best = 0, bestD = Infinity;
+  sections.forEach((s, i) => { const d = Math.abs(s.getBoundingClientRect().top - 24); if (d < bestD) { bestD = d; best = i; } });
+  items.forEach((li, i) => li.classList.toggle('active', i === best));
+}
+addEventListener('scroll', syncMinimap, { passive: true });
+syncMinimap();
+</script>
+</body>
+</html>
