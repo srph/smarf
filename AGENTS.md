@@ -53,7 +53,8 @@ cd api && valet php --site=smarf vendor/bin/phpunit
 cd ui && npm run typecheck && npm run lint && npm run format:check && npm test
 ```
 
-In the browser, sign in with `artisan dev:session`, not Discord:
+In the browser, sign in with `artisan dev:session`, not Discord.
+It prints a token; set it as the UI's cookie, then reload:
 
 ```js
 document.cookie = 'smarf-oauth-token=' + encodeURIComponent(TOKEN) + '; path=/'
