@@ -97,7 +97,7 @@ const BoardWorkspaceHeroSelector: React.FC<Props> = ({ open, onOpenChange, onSel
         <div className="flex items-center gap-4 border-b border-white/7 py-3 pr-3 pl-4">
           <h4 className="flex-1 text-base font-bold">Select a hero</h4>
 
-          <label className="flex h-9 w-60 shrink-0 items-center gap-2 rounded-lg border border-white/8 bg-black/25 px-2.5 text-zinc-400 transition duration-150 hover:border-white/16 has-focus:border-primary-400 has-focus:ring-3 has-focus:ring-primary-400/25">
+          <label className="flex h-9 w-60 shrink-0 items-center gap-2 rounded-lg border border-white/8 bg-black/25 px-2.5 text-zinc-400 transition duration-150 hover:border-white/16 has-focus:border-field-focus">
             <Icon icon={MagnifyingGlassIcon} size={16} />
             <input
               ref={searchRef}

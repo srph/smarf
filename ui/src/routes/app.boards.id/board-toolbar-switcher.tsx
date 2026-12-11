@@ -135,34 +135,16 @@ const BoardSwitcherList: React.FC<ListProps> = ({ searchRef, onDone }) => {
   const favorites = boardsStatus === 'success' ? boards.filter((b) => b.is_favorite && matches(b)) : []
   const others = boardsStatus === 'success' ? boards.filter((b) => !b.is_favorite && matches(b)) : []
 
-  // Any focus turns the search border primary. The ring is for keyboard focus only, but a text field always matches
-  // :focus-visible, so the list tracks it: Tab or the arrows bringing focus to the field show it; opening or clicking don't.
-  const viaKeyboard = useRef(false)
-  const [searchRing, setSearchRing] = useState(false)
-
   return (
-    <div
-      className="contents"
-      onKeyDownCapture={(evt) => {
-        if (evt.key === 'Tab' || evt.key === 'ArrowUp' || evt.key === 'ArrowDown') viaKeyboard.current = true
-      }}
-      onPointerDownCapture={() => {
-        viaKeyboard.current = false
-      }}>
+    <>
       {/* New board sits beside search, so the list below holds boards only. */}
       <div className="mb-1 flex gap-1.5">
-        <label
-          className={cn(
-            'flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 text-zinc-500 transition-colors duration-150 has-focus:border-primary-400',
-            searchRing && 'ring-2 ring-primary-400/35 ring-offset-2 ring-offset-(--focus-gap)'
-          )}>
+        <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 text-zinc-500 transition-colors duration-150 has-focus:border-field-focus">
           <Icon icon={MagnifyingGlassIcon} size={16} />
           <input
             ref={searchRef}
             data-row
             value={query}
-            onFocus={() => setSearchRing(viaKeyboard.current)}
-            onBlur={() => setSearchRing(false)}
             onChange={(evt) => setQuery(evt.target.value)}
             placeholder="Find a board…"
             aria-label="Find a board"
@@ -212,7 +194,7 @@ const BoardSwitcherList: React.FC<ListProps> = ({ searchRef, onDone }) => {
           <ScrollArea.Thumb className="w-full rounded-full bg-white/25" />
         </ScrollArea.Scrollbar>
       </ScrollArea.Root>
-    </div>
+    </>
   )
 }
 

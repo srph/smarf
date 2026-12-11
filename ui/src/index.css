@@ -22,6 +22,12 @@
   /* The navigation bar, and the page behind every screen but a board's (those keep zinc-900 under the dot grid). */
   --color-nav: color-mix(in oklab, var(--color-zinc-950) 70%, var(--color-zinc-900));
 
+  /*
+    Text fields' focus: the border lifts a step and a half from zinc-700, and no ring. A text field matches
+    :focus-visible on every click, so there's no keyboard-only state to save a ring for. Use as focus:border-field-focus.
+  */
+  --color-field-focus: color-mix(in oklab, var(--color-zinc-600), var(--color-zinc-500));
+
   /* Menu and Popover's solid popups: a step lighter than the page (zinc-900), so they lift off the board. */
   --color-raised: #1c1c20;
 
@@ -302,11 +308,6 @@
 /* ring-focus in red, for destructive buttons. */
 @utility ring-focus-danger {
   @apply ring-2 ring-red-400 ring-offset-2 ring-offset-(--focus-gap) outline-hidden;
-}
-
-/* ring-focus for text fields: softer, since a field shows focus whenever it's typed in. Pair with border-primary-400. */
-@utility ring-focus-field {
-  @apply ring-2 ring-primary-400/35 ring-offset-2 ring-offset-(--focus-gap) outline-hidden;
 }
 
 /* Sets the ring-focus gap for a surface and everything on it: focus-gap-zinc-800 on a popover or the dock. */

@@ -102,7 +102,7 @@ Every board save changes the cached board before the API answers.
 - Focus:
   - Default: `focus-visible:ring-focus`, an indigo ring with a gap.
   - Destructive buttons: `ring-focus-danger`.
-  - Text fields: `ring-focus-field` with `border-primary-400`.
+  - Text fields: `focus:border-field-focus`, no ring; clicks match `:focus-visible` too.
   - Off the page colour, set the gap with `focus-gap-*`.
 - Corner radius by height:
   - `rounded-sm`: hero portraits
