@@ -24,7 +24,6 @@ import { CATEGORY_HEADER_FADE, categoryColorClass } from '~/src/lib/board/catego
 import {
   CATEGORY_BODY_INITIAL_WIDTH,
   CATEGORY_HERO_HEIGHT,
-  CATEGORY_HERO_TOTAL_HEIGHT,
   CATEGORY_HERO_WIDTH,
   CATEGORY_HERO_CONTAINER_TOTAL_PADDING,
   CATEGORY_HERO_X_TOTAL_PADDING,
@@ -306,16 +305,6 @@ const BoardWorkspaceCategoryBody: React.FC<Props> = ({
                 anchor={containerElement}
               />
             </div>
-
-            {/* An empty tray says what the plus is for. The button's own label covers screen readers. */}
-            {category.heroes.length === 0 && (
-              <div
-                aria-hidden
-                className="flex items-center px-1 text-xs text-zinc-500"
-                style={{ height: CATEGORY_HERO_TOTAL_HEIGHT }}>
-                Add heroes
-              </div>
-            )}
           </div>
         </Resizable>
       </div>

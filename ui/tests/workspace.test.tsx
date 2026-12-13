@@ -293,20 +293,6 @@ describe('board workspace', () => {
     await waitFor(() => expect(heroNamesIn('Supports', board.id)).toEqual(['Crystal Maiden', 'Lion']))
   })
 
-  it('says "Add heroes" beside the plus only while a category is empty', async () => {
-    const empty = seedBoard('Fresh', [{ name: 'Pocket picks', heroes: [] }])
-    const { user } = renderApp(`/b/${empty.slug}`)
-
-    const pocket = await findCategory('Pocket picks')
-    expect(within(pocket).getByText('Add heroes')).toBeInTheDocument()
-
-    await user.click(within(pocket).getByRole('button', { name: 'Add hero' }))
-    await user.click(await screen.findByTitle('Select Lion'))
-
-    expect(heroesShownIn(pocket)).toEqual(['Lion'])
-    expect(within(pocket).queryByText('Add heroes')).not.toBeInTheDocument()
-  })
-
   it('shows a change before the server answers, and undoes it if the save fails', async () => {
     let release!: () => void
     const answered = new Promise<void>((resolve) => (release = resolve))
