@@ -74,9 +74,17 @@ describe('new board starts', () => {
     expect(categories[0].heroes.map((hero) => hero.name)).toEqual(DEADLOCK_HERO_NAMES.toSorted())
   })
 
-  test.each(['dota', 'deadlock'] as const)('%s Tier List runs S and F, then A to D', (game) => {
-    const { categories } = resolveStart(STARTS[game][1], HEROES)
+  test('Dota Tier List runs S and F, then A to D', () => {
+    const { categories } = resolveStart(STARTS.dota[1], HEROES)
     expect(categories.map((c) => c.name)).toEqual(['S Tier', 'F Tier', 'A Tier', 'B Tier', 'C Tier', 'D Tier'])
+  })
+
+  test('Deadlock Tier List runs S+ and C, then S to B, and places every hero once', () => {
+    const { categories } = resolveStart(STARTS.deadlock[1], HEROES)
+    expect(categories.map((c) => c.name)).toEqual(['S+ Tier', 'C Tier', 'S Tier', 'A Tier', 'B Tier'])
+    expect(categories.flatMap((c) => c.heroes.map((hero) => hero.name)).toSorted()).toEqual(
+      DEADLOCK_HERO_NAMES.toSorted()
+    )
   })
 
   test('Dota Tier List glows with Bounty Hunter', () => {
