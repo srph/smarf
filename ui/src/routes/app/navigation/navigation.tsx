@@ -38,7 +38,6 @@ const Navigation: React.FC = () => {
               <div>
                 <Button
                   variant="clear"
-                  size="sm"
                   icon={SquaresPlusIcon}
                   iconClassName="text-zinc-400"
                   onClick={() => navigate('/b/new')}>
@@ -53,7 +52,6 @@ const Navigation: React.FC = () => {
             <div>
               <Button
                 variant="clear"
-                size="sm"
                 icon={DiscordLogo}
                 onClick={() => navigate('/login', { state: { from: location } })}>
                 Sign in
