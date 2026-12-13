@@ -14,11 +14,9 @@ const moveTransition = { duration: 0.3, ease: [0.2, 0.8, 0.3, 1], delay: 0.15 } 
 
 interface Props {
   board: BoardSummary
-  /** Tag the row with its game: the list shows every game's boards. */
-  showGame?: boolean
 }
 
-const BoardListItem: React.FC<Props> = ({ board, showGame = false }) => {
+const BoardListItem: React.FC<Props> = ({ board }) => {
   const { mutate: favoriteBoard } = useFavoriteBoardMutation(board.slug)
 
   // The row whose star was just toggled slides past the others; keep it on top of them until it lands.
@@ -47,14 +45,10 @@ const BoardListItem: React.FC<Props> = ({ board, showGame = false }) => {
         className="flex w-full items-center justify-between p-4 pr-0 focus-visible:outline-none">
         <h3 className="my-4.5 text-lg font-medium">{board.name}</h3>
         <span className="flex items-center gap-2 text-xs whitespace-nowrap text-zinc-400">
-          {showGame && (
-            <>
-              <span className="rounded-md bg-white/7 px-1.5 py-0.5 text-2xs font-semibold tracking-wide text-zinc-300">
-                {GAMES[board.game].name}
-              </span>
-              <span aria-hidden="true">·</span>
-            </>
-          )}
+          {/* The list mixes both games' boards */}
+          <span className="rounded-md bg-white/7 px-1.5 py-0.5 text-2xs font-semibold tracking-wide text-zinc-300">
+            {GAMES[board.game].name}
+          </span>
           <TimeAgo time={board.updated_at} />
         </span>
       </Link>

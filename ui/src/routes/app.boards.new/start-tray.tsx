@@ -58,9 +58,11 @@ const cardIn = (i: number) =>
     }
   }) as const
 
-// The cards both steps share: a glass tile that lifts on hover. The start's button is the `group` its preview reads.
+// The cards both steps share: a glass tile whose rim brightens on hover. The button is the `group` its art reads.
 const CARD =
-  'group flex cursor-pointer flex-col rounded-xl text-left inset-ring inset-ring-white/6 transition-[background-color,box-shadow,translate] duration-150 hover:-translate-y-0.5 hover:inset-ring-white/14 focus-visible:-translate-y-0.5 focus-visible:ring-focus motion-reduce:hover:translate-y-0'
+  'group flex cursor-pointer flex-col rounded-xl text-left inset-ring inset-ring-white/6 transition-[background-color,box-shadow,translate] duration-150 hover:inset-ring-white/14 focus-visible:ring-focus'
+// A start also lifts on hover; a game card's art zooms and takes its colour instead.
+const LIFT = 'hover:-translate-y-0.5 focus-visible:-translate-y-0.5 motion-reduce:hover:translate-y-0'
 
 /** One of the tray's steps. Going out, it fades where it was, and can't be clicked or read meanwhile. */
 const TrayStep: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -216,6 +218,7 @@ const StartTray: React.FC<Props> = ({ phase, game, onChooseGame, chosen, folded,
                           onBlur={() => onHover(null)}
                           className={cn(
                             CARD,
+                            LIFT,
                             'bg-white/3 px-1.5 pt-1.5 pb-2.5 hover:bg-white/7 focus-visible:bg-white/7'
                           )}>
                           <StartPreview start={start} />
