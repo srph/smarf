@@ -33,7 +33,7 @@ routes/api.php          all endpoints
 - Admin routes (`admin/*`) sit behind `auth:api` and `admin`: `User::ADMIN_EMAIL` only, others get a 404.
 - Boards are found by `slug` in routes (`Board::getRouteKeyName()`), not their uuid: six case-sensitive characters from `Board::SLUG_ALPHABET`, set when a board is created. The uuid stays the key that categories point at.
 - A board is for one game (`Hero::GAMES`), and holds only that game's heroes.
-- Deadlock thumbnails are UI paths, served from `ui/public/heroes/deadlock/`.
+- Thumbnails are UI paths, served from `ui/public/heroes/dota/` and `ui/public/heroes/deadlock/`.
 - Change the hero list with a new migration (use `smarf:hero` to generate it). Don't edit old migrations.
 - Validate in the controller with `$request->validate()` and return models or resources, not hand-built arrays.
 - Write a feature test for any new or changed endpoint.

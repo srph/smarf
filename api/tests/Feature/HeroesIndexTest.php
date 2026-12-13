@@ -32,6 +32,15 @@ class HeroesIndexTest extends TestCase
         $this->assertSame(['agility', 'intelligence', 'strength', 'universal'], $attributes);
     }
 
+    public function test_dota_thumbnails_are_the_uis_webp_portraits()
+    {
+        $heroes = collect($this->getJson('/api/heroes')->json('heroes'))->where('game', 'dota');
+
+        $this->assertSame('/heroes/dota/antimage.webp', $heroes->firstWhere('name', 'Anti-Mage')['thumbnail']);
+        $this->assertSame('/heroes/dota/sand_king.webp', $heroes->firstWhere('name', 'Sand King')['thumbnail']);
+        $this->assertEmpty($heroes->reject(fn ($hero) => preg_match('#^/heroes/dota/[a-z0-9_]+\.webp$#', $hero['thumbnail'])));
+    }
+
     public function test_lists_the_44_deadlock_heroes_without_attributes()
     {
         $heroes = collect($this->getJson('/api/heroes')->json('heroes'))->where('game', 'deadlock');

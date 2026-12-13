@@ -43,7 +43,8 @@ class FetchHeroList extends Command
                         // Universal heroes (patch 7.33 on); the match threw on them before
                         'all' => 'universal'
                     },
-                    'thumbnail' => "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/{$name}.png"
+                    // The UI's WebP copy of Steam's portrait; make it with ui/scripts/dota-portraits.sh
+                    'thumbnail' => "/heroes/dota/{$name}.webp"
 
                 ];
             });
