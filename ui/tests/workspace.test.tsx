@@ -16,6 +16,9 @@ beforeEach(() => {
   ])
 })
 
+/** A time this many hours before now, as the API sends it. */
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString()
+
 const findBoard = () => db.boards.find((b) => b.id === board.id)
 
 /** A seeded category's saved colour. */
@@ -36,17 +39,18 @@ describe('board workspace', () => {
     expect(await screen.findByRole('button', { name: 'Switch board (current: Ranked)' })).toBeInTheDocument()
   })
 
-  it('switches boards from the toolbar, listing each with its hero count', async () => {
-    const turbo = seedBoard('Turbo', [{ name: 'Mid', heroes: ['Juggernaut'] }])
+  it('switches boards from the toolbar, listing each with when it was last updated', async () => {
+    board.updated_at = hoursAgo(5)
+    const turbo = seedBoard('Turbo', [{ name: 'Mid', heroes: ['Juggernaut'] }], { updated_at: hoursAgo(3 * 24) })
     const { user } = renderApp(`/b/${board.slug}`)
 
     await user.click(await screen.findByRole('button', { name: 'Switch board (current: Ranked)' }))
     const ranked = await screen.findByRole('button', { name: /^Ranked/ })
     expect(ranked).toHaveAttribute('aria-current', 'true')
-    expect(within(ranked).getByText('3 heroes')).toBeInTheDocument()
+    expect(within(ranked).getByText('5h')).toBeInTheDocument()
 
     const turboRow = screen.getByRole('button', { name: /^Turbo/ })
-    expect(within(turboRow).getByText('1 hero')).toBeInTheDocument()
+    expect(within(turboRow).getByText('3d')).toBeInTheDocument()
     await user.click(turboRow)
 
     await waitFor(() => expect(currentPath()).toBe(`/b/${turbo.slug}`))
@@ -141,7 +145,7 @@ describe('board workspace', () => {
     const { user } = renderApp(`/b/${board.slug}`)
 
     await user.click(await screen.findByRole('button', { name: 'More board actions' }))
-    await user.click(await screen.findByRole('menuitem', { name: 'Delete board…' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete board' }))
     expect(await screen.findByRole('heading', { name: `Delete ${board.name}` })).toBeInTheDocument()
     expect(screen.getByText('This will permanently delete this board. Are you sure?')).toBeInTheDocument()
 
