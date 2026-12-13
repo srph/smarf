@@ -111,11 +111,18 @@ export const handlers = [
     const userId = userIdFrom(request)
     if (!userId) return unauthorized()
     const body = (await request.json()) as Json
+    // Like the API: only the board's game's heroes
+    const game = body.game ?? 'dota'
+    const heroIds = (body.categories ?? []).flatMap((c: Json) => (c.heroes ?? []).map((h: Json) => h.id))
+    if (heroIds.some((id: string) => HEROES.find((h) => h.id === id)?.game !== game)) {
+      return HttpResponse.json({ message: 'The selected hero is invalid.' }, { status: 422 })
+    }
     const board: DbBoard = {
       id: nextId('board'),
       slug: nextSlug(),
       user_id: userId,
       name: body.name,
+      game: body.game ?? 'dota',
       is_favorite: null,
       favorited_at: null,
       is_public: false,

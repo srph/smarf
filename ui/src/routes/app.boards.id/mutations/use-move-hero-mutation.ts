@@ -42,11 +42,19 @@ const moveHeroVariables = (board: Board, from: HeroPosition, to: HeroPosition): 
     from_category_id: fromCategory.id,
     from_category_height: sameCategory
       ? fromCategory.height
-      : getCategoryHeight({ categoryWidth: fromCategory.width, heroCount: fromCategory.heroes.length - 1 }),
+      : getCategoryHeight({
+          categoryWidth: fromCategory.width,
+          heroCount: fromCategory.heroes.length - 1,
+          game: board.game
+        }),
     to_category_id: toCategory.id,
     to_category_height: sameCategory
       ? toCategory.height
-      : getCategoryHeight({ categoryWidth: toCategory.width, heroCount: toCategory.heroes.length + 1 }),
+      : getCategoryHeight({
+          categoryWidth: toCategory.width,
+          heroCount: toCategory.heroes.length + 1,
+          game: board.game
+        }),
     to_index: to.index,
     hero_order: getHeroOrder({ ...toCategory, heroes }, to.index)
   }

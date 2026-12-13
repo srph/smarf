@@ -201,7 +201,7 @@ describe('drag and drop', () => {
       await waitFor(() => expect(heroesShownIn(carries)).toEqual(['Anti-Mage', 'Axe']))
       await waitFor(() => expect(heroNamesIn('Carries', board.id)).toEqual(['Anti-Mage', 'Axe']))
       const saved = db.categories.find((c) => c.name === 'Carries')!
-      expect(saved.height).toBe(getCategoryHeight({ categoryWidth: saved.width, heroCount: 2 }))
+      expect(saved.height).toBe(getCategoryHeight({ categoryWidth: saved.width, heroCount: 2, game: 'dota' }))
       await new Promise((resolve) => setTimeout(resolve, 100))
       expect(writes).toHaveLength(1)
       expect(writes[0]).toMatch(/^DELETE \/api\/categories\/.+\/heroes\/.+$/)

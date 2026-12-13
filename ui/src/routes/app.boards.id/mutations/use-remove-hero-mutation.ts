@@ -20,7 +20,11 @@ const removeHeroVariables = (board: Board, at: HeroPosition): RemoveHeroVariable
   return {
     category_id: category.id,
     hero_pivot_id: hero.pivot.id,
-    category_height: getCategoryHeight({ categoryWidth: category.width, heroCount: category.heroes.length - 1 })
+    category_height: getCategoryHeight({
+      categoryWidth: category.width,
+      heroCount: category.heroes.length - 1,
+      game: board.game
+    })
   }
 }
 

@@ -3,13 +3,18 @@ export type ID = string
 /** A board's six-character, case-sensitive slug: its link is /b/<slug>, and the API finds boards by it. */
 export type Slug = string
 
+/** The games Smarf has boards for. Keep in step with the API's Hero::GAMES. */
+export type Game = 'dota' | 'deadlock'
+
 export type HeroAttribute = 'strength' | 'agility' | 'intelligence' | 'universal'
 
 export interface Hero {
   id: ID
+  game: Game
   name: string
   thumbnail: string
-  attribute: HeroAttribute
+  /** Dota's only; null for Deadlock heroes. */
+  attribute: HeroAttribute | null
 }
 
 // @TOOD: Rename to HeroCategoryWithPivot
@@ -52,6 +57,8 @@ export interface Board {
   is_public: boolean
   owner: BoardOwner
   name: string
+  /** Set when the board is created: it holds only this game's heroes. */
+  game: Game
   is_favorite: boolean
   // When the board was last favorited (ISO 8601); null when it isn't a favorite.
   favorited_at: string | null

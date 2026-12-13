@@ -24,7 +24,7 @@ const BoardVisitorView: React.FC = () => {
         <Container>
           <BoardDotGrid height={getLowestCategoryBottom(board) + CATEGORY_SPACING}>
             {board.categories.map((category) => (
-              <BoardVisitorCategory key={category.id} category={category} />
+              <BoardVisitorCategory key={category.id} category={category} game={board.game} />
             ))}
           </BoardDotGrid>
           <div className="pointer-events-none h-100" />

@@ -5,14 +5,15 @@ import { SquaresPlusIcon } from '@heroicons/react/20/solid'
 import { Button } from '~/src/components/button/button'
 import { useHeroesQuery } from '~/src/queries/use-heroes-query'
 import { type Hero } from '~/src/types/api'
-import { CATEGORY_HERO_HEIGHT, CATEGORY_HERO_WIDTH } from '~/src/contexts/board-list/constants'
+import { CATEGORY_HERO_SIZE } from '~/src/contexts/board-list/constants'
 
 const FEATURED_HEROES = ['Crystal Maiden', 'Juggernaut', 'Void Spirit']
 
-/** Three heroes for the art: the featured ones, or the first three if those names aren't in the list. */
+/** Three Dota heroes for the art: the featured ones, or the first three if those names aren't in the list. */
 const pickFeatured = (heroes: Hero[]) => {
-  const featured = FEATURED_HEROES.flatMap((name) => heroes.find((hero) => hero.name === name) ?? [])
-  return featured.length === FEATURED_HEROES.length ? featured : heroes.slice(0, FEATURED_HEROES.length)
+  const dota = heroes.filter((hero) => hero.game === 'dota')
+  const featured = FEATURED_HEROES.flatMap((name) => dota.find((hero) => hero.name === name) ?? [])
+  return featured.length === FEATURED_HEROES.length ? featured : dota.slice(0, FEATURED_HEROES.length)
 }
 
 // Fanned out like a hand of cards; the middle one sits on top.
@@ -36,7 +37,7 @@ const HomeEmptyState: React.FC = () => {
             <div
               key={hero?.id ?? i}
               className={cn('overflow-hidden rounded-sm bg-zinc-700 ring-3 ring-nav', className)}
-              style={{ width: CATEGORY_HERO_WIDTH, height: CATEGORY_HERO_HEIGHT }}>
+              style={CATEGORY_HERO_SIZE.dota}>
               {hero ? <img src={hero.thumbnail} alt="" className="size-full object-cover" /> : null}
             </div>
           )

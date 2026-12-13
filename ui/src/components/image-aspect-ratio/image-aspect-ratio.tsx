@@ -10,7 +10,7 @@ interface Props {
 const ImageAspectRatio: React.FC<Props> = ({ value, src, alt }) => {
   const [w, h] = value.split(':')
 
-  return <img src={src} alt={alt} className="w-full" style={{ aspectRatio: `${w} / ${h}` }} />
+  return <img src={src} alt={alt} className="w-full object-cover" style={{ aspectRatio: `${w} / ${h}` }} />
 }
 
 export { ImageAspectRatio }

@@ -5,13 +5,31 @@ import { API, server } from './support/handlers'
 import { db } from './support/db'
 import { currentPath, renderApp, screen } from './support/render'
 
-const tray = () => screen.findByRole('region', { name: 'Start this board with' })
+type User = ReturnType<typeof renderApp>['user']
+
+const games = () => screen.findByRole('region', { name: 'New board for' })
+const tray = () => screen.findByRole('region', { name: /^Start this .+ board with$/ })
+
+/** The tray's first step: choose the board's game. Resolves to the second step, its starts. */
+const chooseGame = async (user: User, game: 'Dota 2' | 'Deadlock') => {
+  await user.click(within(await games()).getByRole('button', { name: new RegExp(`^${game}`) }))
+  return tray()
+}
 
 describe('new board', () => {
-  it('offers Default, Tier List and Blank Slate, and saves nothing yet', async () => {
+  it('asks for the game first: Dota 2 or Deadlock', async () => {
     renderApp('/b/new')
 
-    const starts = within(await tray()).getAllByRole('button')
+    const choices = within(await games()).getAllByRole('button')
+    expect(choices).toHaveLength(2)
+    expect(choices[0]).toHaveAccessibleName(/^Dota 2/)
+    expect(choices[1]).toHaveAccessibleName(/^Deadlock\s*New/)
+  })
+
+  it('offers Default, Tier List and Blank Slate, and saves nothing yet', async () => {
+    const { user } = renderApp('/b/new')
+
+    const starts = within(await chooseGame(user, 'Dota 2')).getAllByRole('button', { name: /^(?!Choose)/ })
     expect(starts).toHaveLength(3)
     // The previews are decorative, so each button is named by its start's name and description
     expect(starts[0]).toHaveAccessibleName(/^Default/)
@@ -24,7 +42,7 @@ describe('new board', () => {
     const { user } = renderApp('/')
     await user.click(await screen.findByRole('button', { name: 'New Board' }))
 
-    await user.click(within(await tray()).getByRole('button', { name: /Tier List/ }))
+    await user.click(within(await chooseGame(user, 'Dota 2')).getByRole('button', { name: /Tier List/ }))
 
     expect(await screen.findByDisplayValue('A Tier')).toBeInTheDocument()
     expect(db.boards).toHaveLength(1)
@@ -47,7 +65,7 @@ describe('new board', () => {
 
   it('creates nothing when left without choosing', async () => {
     const { user } = renderApp('/b/new')
-    await tray()
+    await chooseGame(user, 'Dota 2')
 
     await user.click(screen.getByRole('link', { name: /smarf/i }))
 
@@ -65,7 +83,7 @@ describe('new board', () => {
       })
     )
     const { user } = renderApp('/b/new')
-    await user.click(within(await tray()).getByRole('button', { name: /Tier List/ }))
+    await user.click(within(await chooseGame(user, 'Dota 2')).getByRole('button', { name: /Tier List/ }))
 
     expect(await screen.findByRole('region', { name: 'Creating Tier List' })).toHaveAttribute('aria-busy', 'true')
     expect(screen.getByText('Creating Tier List')).toBeInTheDocument()
@@ -85,7 +103,7 @@ describe('new board', () => {
       http.post(`${API}/boards`, () => HttpResponse.json({ message: 'Server Error' }, { status: 500 }), { once: true })
     )
     const { user } = renderApp('/b/new')
-    await user.click(within(await tray()).getByRole('button', { name: /Tier List/ }))
+    await user.click(within(await chooseGame(user, 'Dota 2')).getByRole('button', { name: /Tier List/ }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't create the board. Choose again.")
     expect(db.boards).toHaveLength(0)
@@ -106,7 +124,7 @@ describe('new board', () => {
       })
     )
     const { user } = renderApp('/b/new')
-    await user.click(within(await tray()).getByRole('button', { name: /Default/ }))
+    await user.click(within(await chooseGame(user, 'Dota 2')).getByRole('button', { name: /Default/ }))
     await screen.findByRole('region', { name: 'Creating Default' })
 
     await user.click(screen.getByRole('link', { name: /smarf/i }))
@@ -116,5 +134,26 @@ describe('new board', () => {
     // The board is still created, and shows on Home, but nothing pulls you to it.
     expect(await screen.findByText('Untitled')).toBeInTheDocument()
     expect(currentPath()).toBe('/')
+  })
+
+  it('creates a Deadlock board from Deadlock’s starts, with Deadlock’s heroes', async () => {
+    const { user } = renderApp('/b/new')
+
+    const starts = await chooseGame(user, 'Deadlock')
+    expect(starts).toHaveAccessibleName('Start this Deadlock board with')
+    await user.click(within(starts).getByRole('button', { name: /Blank Slate/ }))
+
+    expect(await screen.findByDisplayValue('Grief Squad')).toBeInTheDocument()
+    expect(db.boards.map((board) => board.game)).toEqual(['deadlock'])
+    expect(db.pivots.map((pivot) => pivot.hero_id)).toEqual(['hero-haze', 'hero-abrams', 'hero-bebop', 'hero-viscous'])
+  })
+
+  it('goes back to the games from the starts', async () => {
+    const { user } = renderApp('/b/new')
+
+    await user.click(within(await chooseGame(user, 'Deadlock')).getByRole('button', { name: 'Choose another game' }))
+    await chooseGame(user, 'Dota 2')
+
+    expect(await tray()).toHaveAccessibleName('Start this Dota 2 board with')
   })
 })

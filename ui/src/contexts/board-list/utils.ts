@@ -1,17 +1,38 @@
-import { Board, Category } from '~/src/types/api'
+import { Board, Category, Game } from '~/src/types/api'
 import {
   CATEGORY_HERO_CONTAINER_TOTAL_PADDING,
-  CATEGORY_HERO_TOTAL_WIDTH,
-  CATEGORY_ROW_HEIGHT,
+  CATEGORY_HERO_INITIAL_COUNT,
+  CATEGORY_HERO_SIZE,
+  CATEGORY_HERO_X_TOTAL_PADDING,
+  CATEGORY_HERO_Y_TOTAL_PADDING,
   ORDER_FIRST_BUFFER,
   ORDER_LAST_BUFFER
 } from './constants'
 
-export const getCategoryHeight = ({ categoryWidth, heroCount }: { categoryWidth: number; heroCount: number }) => {
+/** A hero's cell in a category, padding and all: how far apart heroes sit, across and down. */
+export const categoryHeroCell = (game: Game) => ({
+  width: CATEGORY_HERO_SIZE[game].width + CATEGORY_HERO_X_TOTAL_PADDING,
+  height: CATEGORY_HERO_SIZE[game].height + CATEGORY_HERO_Y_TOTAL_PADDING
+})
+
+/** A new category's width, and the narrowest a category resizes to: a few heroes and the add button. */
+export const categoryInitialWidth = (game: Game) =>
+  categoryHeroCell(game).width * (CATEGORY_HERO_INITIAL_COUNT + 1) + CATEGORY_HERO_CONTAINER_TOTAL_PADDING
+
+export const getCategoryHeight = ({
+  categoryWidth,
+  heroCount,
+  game
+}: {
+  categoryWidth: number
+  heroCount: number
+  game: Game
+}) => {
+  const cell = categoryHeroCell(game)
   const columnCount = heroCount + 1 // The "new" placeholder + new hero added to the card
-  const columnsPerRow = Math.floor(categoryWidth / CATEGORY_HERO_TOTAL_WIDTH)
+  const columnsPerRow = Math.floor(categoryWidth / cell.width)
   const rowCount = Math.ceil(columnCount / columnsPerRow)
-  return CATEGORY_ROW_HEIGHT * rowCount + CATEGORY_HERO_CONTAINER_TOTAL_PADDING
+  return cell.height * rowCount + CATEGORY_HERO_CONTAINER_TOTAL_PADDING
 }
 
 /**

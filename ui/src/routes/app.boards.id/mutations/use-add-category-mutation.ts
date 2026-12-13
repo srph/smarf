@@ -3,8 +3,8 @@ import { v4 as uuid } from 'uuid'
 import { http } from '~/src/lib/api/http'
 import { useBoardCache } from '~/src/queries/use-board-cache'
 import { type Board, type Category, type Slug } from '~/src/types/api'
-import { CATEGORY_BODY_INITIAL_WIDTH, CATEGORY_SPACING } from '~/src/contexts/board-list/constants'
-import { getCategoryHeight, getLowestCategoryBottom } from '~/src/contexts/board-list/utils'
+import { CATEGORY_SPACING } from '~/src/contexts/board-list/constants'
+import { categoryInitialWidth, getCategoryHeight, getLowestCategoryBottom } from '~/src/contexts/board-list/utils'
 
 /**
  * An empty "Untitled" category under the board's lowest one (or at the top of an empty board), with a temporary id
@@ -12,6 +12,7 @@ import { getCategoryHeight, getLowestCategoryBottom } from '~/src/contexts/board
  */
 const newCategory = (board: Board): Category => {
   const now = new Date().toISOString()
+  const width = categoryInitialWidth(board.game)
 
   return {
     id: uuid(),
@@ -20,8 +21,8 @@ const newCategory = (board: Board): Category => {
     heroes: [],
     x_position: 0,
     y_position: board.categories.length ? getLowestCategoryBottom(board) + CATEGORY_SPACING : 0,
-    width: CATEGORY_BODY_INITIAL_WIDTH,
-    height: getCategoryHeight({ categoryWidth: CATEGORY_BODY_INITIAL_WIDTH, heroCount: 0 }),
+    width,
+    height: getCategoryHeight({ categoryWidth: width, heroCount: 0, game: board.game }),
     created_at: now,
     updated_at: now
   }

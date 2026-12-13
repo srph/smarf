@@ -13,8 +13,9 @@ const WIDTH = 448
 const GAP = 32
 
 /** The in-game hero grid: every hero, in a category per attribute. */
-const defaultStart: Start = {
+const dotaDefaultStart: Start = {
   id: 'default',
+  game: 'dota',
   name: 'Default',
   description: 'The in-game grid: every hero, by attribute.',
   glow: 'Axe',
@@ -25,17 +26,17 @@ const defaultStart: Start = {
     }))
 
     const top = [strength, agility].map((group, i) =>
-      startCategory(group.name, group.heroes, { width: WIDTH, x: i * (WIDTH + GAP), y: 0 })
+      startCategory('dota', group.name, group.heroes, { width: WIDTH, x: i * (WIDTH + GAP), y: 0 })
     )
     const y = Math.max(...top.map(startCategoryBottom)) + GAP
 
     return [
       ...top,
       ...[intelligence, universal].map((group, i) =>
-        startCategory(group.name, group.heroes, { width: WIDTH, x: i * (WIDTH + GAP), y })
+        startCategory('dota', group.name, group.heroes, { width: WIDTH, x: i * (WIDTH + GAP), y })
       )
     ]
   }
 }
 
-export { defaultStart }
+export { dotaDefaultStart }

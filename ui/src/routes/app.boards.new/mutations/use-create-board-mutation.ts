@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { http } from '~/src/lib/api/http'
 import { boardKeys } from '~/src/queries/query-keys'
-import { type Board, type Category, type ID } from '~/src/types/api'
+import { type Board, type Category, type Game, type ID } from '~/src/types/api'
 import { ORDER_BUFFER } from '~/src/contexts/board-list/constants'
 import { type ResolvedStart } from '../starts/start'
 
 interface CreateBoardVariables {
   name: string
+  game: Game
   categories: Array<
     Omit<Category, 'id' | 'heroes' | 'created_at' | 'updated_at'> & {
       // `id` is the hero's
@@ -26,6 +27,7 @@ const useCreateBoardMutation = () => {
     mutationFn: async (start: ResolvedStart) => {
       const body: CreateBoardVariables = {
         name: 'Untitled',
+        game: start.game,
         // A start holds whole heroes (the previews show them); the API takes ids and an order.
         categories: start.categories.map(({ heroes, ...category }) => ({
           ...category,

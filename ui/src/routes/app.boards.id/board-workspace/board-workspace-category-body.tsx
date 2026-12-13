@@ -12,7 +12,7 @@ import { useAddHeroMutation, addHeroVariables } from '../mutations/use-add-hero-
 import { useUpdateCategoryMutation } from '../mutations/use-update-category-mutation'
 import { useResizeCategoryMutation } from '../mutations/use-resize-category-mutation'
 import { useDeleteCategoryMutation } from '../mutations/use-delete-category-mutation'
-import { getCategoryHeight } from '~/src/contexts/board-list/utils'
+import { categoryInitialWidth, getCategoryHeight } from '~/src/contexts/board-list/utils'
 import { BoardWorkspaceCategoryTitle } from './board-workspace-category-title'
 import { BoardWorkspaceCategoryDeleteConfirm } from './board-workspace-category-delete-confirm'
 import { BoardWorkspaceCategoryColorPicker } from './board-workspace-category-color-picker'
@@ -22,9 +22,7 @@ import { mergeRefs } from '~/src/utils'
 import { CATEGORY_HEADER_FADE, categoryColorClass } from '~/src/lib/board/category-colors'
 
 import {
-  CATEGORY_BODY_INITIAL_WIDTH,
-  CATEGORY_HERO_HEIGHT,
-  CATEGORY_HERO_WIDTH,
+  CATEGORY_HERO_SIZE,
   CATEGORY_HERO_CONTAINER_TOTAL_PADDING,
   CATEGORY_HERO_X_TOTAL_PADDING,
   CATEGORY_TRAY_BORDER
@@ -143,7 +141,7 @@ const BoardWorkspaceCategoryBody: React.FC<Props> = ({
       const resized = draft.categories.find((c) => c.id === category.id)
       if (!resized) return
       resized.width = width
-      resized.height = getCategoryHeight({ categoryWidth: width, heroCount: category.heroes.length })
+      resized.height = getCategoryHeight({ categoryWidth: width, heroCount: category.heroes.length, game: board.game })
     })
   }
 
@@ -241,7 +239,7 @@ const BoardWorkspaceCategoryBody: React.FC<Props> = ({
             bottomLeft: false,
             topLeft: false
           }}
-          minWidth={CATEGORY_BODY_INITIAL_WIDTH}
+          minWidth={categoryInitialWidth(board.game)}
           bounds={workspace ?? undefined}
           // Height is left to re-resizable (auto); only width is controlled.
           size={{ width: category.width } as Size}
@@ -278,6 +276,7 @@ const BoardWorkspaceCategoryBody: React.FC<Props> = ({
                   key={hero.pivot.id}
                   category={category}
                   hero={hero}
+                  game={board.game}
                   removing={hero.pivot.id === removingHeroId}
                 />
               ))}
@@ -285,6 +284,7 @@ const BoardWorkspaceCategoryBody: React.FC<Props> = ({
 
             <div className="shrink-0" style={{ padding: CATEGORY_HERO_X_TOTAL_PADDING / 2 }}>
               <BoardWorkspaceHeroSelector
+                game={board.game}
                 open={isHeroSelectorOpen}
                 onOpenChange={setIsHeroSelectorOpen}
                 onSelectHero={(hero: Hero) => {
@@ -298,7 +298,7 @@ const BoardWorkspaceCategoryBody: React.FC<Props> = ({
                     title="Add hero"
                     aria-label="Add hero"
                     className="grid cursor-pointer place-items-center rounded-sm bg-white/3 text-zinc-600 inset-ring inset-ring-white/6 transition group-hover:bg-white/5 group-hover:text-zinc-400 hover:bg-white/8 hover:text-zinc-50 hover:ring-2 hover:ring-primary-500 focus-visible:text-zinc-50 focus-visible:ring-focus data-popup-open:bg-primary-500/15 data-popup-open:text-primary-400 data-popup-open:ring-2 data-popup-open:ring-primary-500"
-                    style={{ width: CATEGORY_HERO_WIDTH, height: CATEGORY_HERO_HEIGHT }}>
+                    style={CATEGORY_HERO_SIZE[board.game]}>
                     <Icon icon={PlusIcon} size={20} />
                   </button>
                 }

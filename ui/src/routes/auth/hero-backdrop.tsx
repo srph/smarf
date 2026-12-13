@@ -14,9 +14,9 @@ const TILE_GAP = 12
 /** One set's height, tile gaps included: what hero-drift scrolls per loop. */
 const SET_HEIGHT = HEROES_PER_COLUMN * (TILE_HEIGHT + TILE_GAP)
 
-/** A new order each time the list loads, so the backdrop differs between visits. */
+/** Dota's wide portraits, in a new order each time the list loads, so the backdrop differs between visits. */
 const shuffle = (heroes: Hero[]) => {
-  const shuffled = heroes.slice()
+  const shuffled = heroes.filter((hero) => hero.game === 'dota')
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
     ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]

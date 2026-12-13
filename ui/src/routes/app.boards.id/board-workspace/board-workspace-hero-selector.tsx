@@ -4,16 +4,18 @@ import { MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/20/solid'
 import { Icon } from '~/src/components/icon/icon'
 import { ImageAspectRatio } from '~/src/components/image-aspect-ratio/image-aspect-ratio'
 import { Popover } from '~/src/components/popover/popover'
-import { Hero, HeroAttribute } from '~/src/types/api'
+import { Game, Hero, HeroAttribute } from '~/src/types/api'
 import { useHeroesQuery } from '~/src/queries/use-heroes-query'
 import { ErrorState } from '~/src/components/error-state/error-state'
-import { CATEGORY_HERO_ASPECT_RATIO } from '~/src/contexts/board-list/constants'
+import { CATEGORY_HERO_SIZE } from '~/src/contexts/board-list/constants'
 import strengthIcon from '~/src/assets/images/attributes/strength.png'
 import agilityIcon from '~/src/assets/images/attributes/agility.png'
 import intelligenceIcon from '~/src/assets/images/attributes/intelligence.png'
 import universalIcon from '~/src/assets/images/attributes/universal.png'
 
 interface Props {
+  /** The board's: only its heroes are offered. */
+  game: Game
   open: boolean
   onOpenChange: (open: boolean) => void
   // A <button>. Base UI makes it toggle the selector and adds `data-popup-open` while open.
@@ -23,10 +25,11 @@ interface Props {
   onSelectHero: (hero: Hero) => void
 }
 
-interface AttributeGroup {
-  attribute: HeroAttribute
+/** Dota's heroes come in a group per attribute; Deadlock's in one group, without one. */
+interface HeroGroup {
+  attribute: HeroAttribute | null
   name: string
-  icon: string
+  icon?: string
   heroes: Hero[]
 }
 
@@ -46,21 +49,21 @@ const LABEL_CLASS: Record<HeroAttribute, string> = {
 }
 
 /**
- * Every hero at once, in four quadrants by attribute, like the in-game grid. Searching greys out the heroes whose
- * names don't match and rings the first one that does, which Enter adds. Picking a hero keeps the selector open, so
- * several can go in a row.
+ * Every hero of the board's game at once: Dota's in four quadrants by attribute, like the in-game grid; Deadlock's in
+ * one grid, A to Z. Searching greys out the heroes whose names don't match and rings the first one that does, which
+ * Enter adds. Picking a hero keeps the selector open, so several can go in a row.
  */
-const BoardWorkspaceHeroSelector: React.FC<Props> = ({ open, onOpenChange, onSelectHero, trigger, anchor }) => {
+const BoardWorkspaceHeroSelector: React.FC<Props> = ({ game, open, onOpenChange, onSelectHero, trigger, anchor }) => {
   const [search, setSearch] = useState('')
 
   const searchRef = useRef<HTMLInputElement>(null)
 
   const {
-    data: attributeGroups,
+    data: heroGroups,
     status: heroesStatus,
     refetch: refetchHeroes,
     isFetching: isHeroesFetching
-  } = useHeroesQuery(groupByAttribute)
+  } = useHeroesQuery(GROUP_HEROES[game])
 
   // No Add button until the heroes are in.
   if (heroesStatus === 'pending') {
@@ -73,9 +76,28 @@ const BoardWorkspaceHeroSelector: React.FC<Props> = ({ open, onOpenChange, onSel
 
   // Only while searching: the hero Enter adds.
   const firstMatch =
-    query !== '' && heroesStatus === 'success'
-      ? attributeGroups.flatMap((group) => group.heroes).find(matches)
-      : undefined
+    query !== '' && heroesStatus === 'success' ? heroGroups.flatMap((group) => group.heroes).find(matches) : undefined
+
+  const heroButton = (hero: Hero) => (
+    <button
+      key={hero.id}
+      type="button"
+      onClick={() => onSelectHero(hero)}
+      title={`Select ${hero.name}`}
+      className={cn(
+        'relative block cursor-pointer overflow-hidden rounded-sm transition duration-150',
+        'hover:z-2 hover:scale-110 hover:shadow-lg hover:ring-2 hover:shadow-black/70 hover:ring-primary-500',
+        'focus-visible:z-2 focus-visible:scale-110 focus-visible:ring-focus',
+        !matches(hero) && 'opacity-12 grayscale',
+        hero === firstMatch && 'z-1 ring-2 ring-primary-400'
+      )}>
+      <ImageAspectRatio
+        src={hero.thumbnail}
+        value={`${CATEGORY_HERO_SIZE[game].width}:${CATEGORY_HERO_SIZE[game].height}`}
+        alt={hero.name}
+      />
+    </button>
+  )
 
   const handleSearchKeyDown = (evt: React.KeyboardEvent<HTMLInputElement>) => {
     if (evt.key !== 'Enter' || !firstMatch) return
@@ -130,55 +152,52 @@ const BoardWorkspaceHeroSelector: React.FC<Props> = ({ open, onOpenChange, onSel
           )}
 
           {heroesStatus === 'success' &&
-            attributeGroups.map((group) => (
-              <section
-                key={group.attribute}
-                aria-label={group.name}
-                className={cn(
-                  'rounded-xl border border-t-2 border-white/6 bg-linear-to-b to-transparent to-35% px-3 pt-2.5 pb-3',
-                  QUADRANT_CLASS[group.attribute]
-                )}>
-                <div className="mb-2.5 flex items-center gap-2">
-                  <img src={group.icon} alt="" className="size-5" />
-                  <h4 className={cn('text-xs font-bold tracking-widest uppercase', LABEL_CLASS[group.attribute])}>
-                    {group.name}
-                  </h4>
-                </div>
+            heroGroups.map((group) =>
+              group.attribute === null ? (
+                // Deadlock's 44 heroes: three rows of 15 across the selector's width
+                <section key="all" aria-label={group.name} className="col-span-2 grid grid-cols-15 gap-1">
+                  {group.heroes.map(heroButton)}
+                </section>
+              ) : (
+                <section
+                  key={group.attribute}
+                  aria-label={group.name}
+                  className={cn(
+                    'rounded-xl border border-t-2 border-white/6 bg-linear-to-b to-transparent to-35% px-3 pt-2.5 pb-3',
+                    QUADRANT_CLASS[group.attribute]
+                  )}>
+                  <div className="mb-2.5 flex items-center gap-2">
+                    <img src={group.icon} alt="" className="size-5" />
+                    <h4 className={cn('text-xs font-bold tracking-widest uppercase', LABEL_CLASS[group.attribute])}>
+                      {group.name}
+                    </h4>
+                  </div>
 
-                <div className="grid grid-cols-7 gap-1">
-                  {group.heroes.map((hero) => (
-                    <button
-                      key={hero.id}
-                      type="button"
-                      onClick={() => onSelectHero(hero)}
-                      title={`Select ${hero.name}`}
-                      className={cn(
-                        'relative block cursor-pointer overflow-hidden rounded-sm transition duration-150',
-                        'hover:z-2 hover:scale-110 hover:shadow-lg hover:ring-2 hover:shadow-black/70 hover:ring-primary-500',
-                        'focus-visible:z-2 focus-visible:scale-110 focus-visible:ring-focus',
-                        !matches(hero) && 'opacity-12 grayscale',
-                        hero === firstMatch && 'z-1 ring-2 ring-primary-400'
-                      )}>
-                      <ImageAspectRatio src={hero.thumbnail} value={CATEGORY_HERO_ASPECT_RATIO} alt={hero.name} />
-                    </button>
-                  ))}
-                </div>
-              </section>
-            ))}
+                  <div className="grid grid-cols-7 gap-1">{group.heroes.map(heroButton)}</div>
+                </section>
+              )
+            )}
         </div>
       </Popover.Popup>
     </Popover.Root>
   )
 }
 
-const ATTRIBUTES: Omit<AttributeGroup, 'heroes'>[] = [
+const ATTRIBUTES: (Omit<HeroGroup, 'heroes' | 'attribute'> & { attribute: HeroAttribute })[] = [
   { attribute: 'strength', name: 'Strength', icon: strengthIcon },
   { attribute: 'agility', name: 'Agility', icon: agilityIcon },
   { attribute: 'intelligence', name: 'Intelligence', icon: intelligenceIcon },
   { attribute: 'universal', name: 'Universal', icon: universalIcon }
 ]
 
-const groupByAttribute = (heroes: Hero[]): AttributeGroup[] =>
-  ATTRIBUTES.map((group) => ({ ...group, heroes: heroes.filter((hero) => hero.attribute === group.attribute) }))
+// Each game's grouping. Module-level, so `select` stays stable. Deadlock heroes have no attribute, so they fall out of
+// every Dota group; the API sorts heroes by name, so Deadlock's run A to Z.
+const GROUP_HEROES: Record<Game, (heroes: Hero[]) => HeroGroup[]> = {
+  dota: (heroes) =>
+    ATTRIBUTES.map((group) => ({ ...group, heroes: heroes.filter((hero) => hero.attribute === group.attribute) })),
+  deadlock: (heroes) => [
+    { attribute: null, name: 'All Heroes', heroes: heroes.filter((hero) => hero.game === 'deadlock') }
+  ]
+}
 
 export { BoardWorkspaceHeroSelector }

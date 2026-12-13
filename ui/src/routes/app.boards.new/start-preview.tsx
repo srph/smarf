@@ -27,7 +27,7 @@ const StartPreview: React.FC<{ start: ResolvedStart }> = ({ start }) => (
       {/* The board's 64px dots as the floor, smaller and fainter than the workspace's: the tilt magnifies the near ones. */}
       <div className="absolute -inset-x-200 -inset-y-104 -z-10 bg-[radial-gradient(circle,var(--color-zinc-600)_1.9px,transparent_2.4px)] bg-size-[64px_64px] opacity-60" />
       {start.categories.map((category) => (
-        <StartCategoryCard key={category.name} category={category} variant="preview" />
+        <StartCategoryCard key={category.name} category={category} game={start.game} variant="preview" />
       ))}
     </div>
   </div>

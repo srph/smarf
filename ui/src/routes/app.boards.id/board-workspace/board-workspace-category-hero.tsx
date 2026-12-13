@@ -4,22 +4,22 @@ import { TrashIcon } from '@heroicons/react/20/solid'
 import { Icon } from '~/src/components/icon/icon'
 import { ImageAspectRatio } from '~/src/components/image-aspect-ratio/image-aspect-ratio'
 import { useSortable } from '@dnd-kit/sortable'
-import { Category, HeroCategoryPivot } from '~/src/types/api'
+import { Category, Game, HeroCategoryPivot } from '~/src/types/api'
 import { CSS } from '@dnd-kit/utilities'
-import {
-  CATEGORY_HERO_ASPECT_RATIO,
-  CATEGORY_HERO_WIDTH,
-  CATEGORY_HERO_X_TOTAL_PADDING
-} from '~/src/contexts/board-list/constants'
+import { CATEGORY_HERO_SIZE, CATEGORY_HERO_X_TOTAL_PADDING } from '~/src/contexts/board-list/constants'
 
 interface Props {
   category: Category
   hero: HeroCategoryPivot
+  /** The board's: it sizes the portrait. */
+  game: Game
   // Being dragged, off every category: dropping it now removes it.
   removing?: boolean
 }
 
-const BoardWorkspaceCategoryHero: React.FC<Props> = ({ hero, removing = false }) => {
+const BoardWorkspaceCategoryHero: React.FC<Props> = ({ hero, game, removing = false }) => {
+  const size = CATEGORY_HERO_SIZE[game]
+
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: hero.pivot.id })
 
   const style = {
@@ -37,7 +37,7 @@ const BoardWorkspaceCategoryHero: React.FC<Props> = ({ hero, removing = false })
       {...attributes}
       {...listeners}
       className="group/hero shrink-0 focus-visible:outline-none">
-      <div className="relative" style={{ width: CATEGORY_HERO_WIDTH }}>
+      <div className="relative" style={{ width: size.width }}>
         {/* Off a category: a red outline with a gap, so it reads around the portrait rather than on it. */}
         <div
           className={cn(
@@ -50,7 +50,7 @@ const BoardWorkspaceCategoryHero: React.FC<Props> = ({ hero, removing = false })
               'transition-[opacity,filter] duration-150 group-data-deleting:opacity-35 group-data-deleting:grayscale',
               removing && 'opacity-75 grayscale'
             )}>
-            <ImageAspectRatio src={hero.thumbnail} value={CATEGORY_HERO_ASPECT_RATIO} />
+            <ImageAspectRatio src={hero.thumbnail} value={`${size.width}:${size.height}`} />
           </div>
         </div>
 

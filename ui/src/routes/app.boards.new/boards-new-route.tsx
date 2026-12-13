@@ -11,6 +11,7 @@ import { PageTitle } from '~/src/components/page-title/page-title'
 import { useHeroesQuery } from '~/src/queries/use-heroes-query'
 import { BOARD_WORKSPACE_ALLOWANCE } from '~/src/contexts/board-list/constants'
 import { type NewBoardHandoffState } from '~/src/routes/app.boards.id/use-new-board-handoff'
+import { type Game } from '~/src/types/api'
 import { useCreateBoardMutation } from './mutations/use-create-board-mutation'
 import { StartCategoryCard } from './start-category-card'
 import { FOLD_MS, StartTray, type TrayPhase } from './start-tray'
@@ -20,8 +21,8 @@ import { STARTS } from './starts/starts'
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /**
- * /b/new: a board that doesn't exist yet. The tray of starts takes the toolbar's place, and hovering one shows it,
- * faded, where it will land. Nothing is saved until a start is chosen. Then the tray folds into a "Creating …" bar
+ * /b/new: a board that doesn't exist yet. The tray takes the toolbar's place: first it asks which game the board is
+ * for, then offers that game's starts, and hovering one shows it, faded, where it will land. Nothing is saved until a start is chosen. Then the tray folds into a "Creating …" bar
  * and the start turns solid while the board saves; once both are done, the board opens in this page's place and its
  * dock slides in from the bar. If the save fails, the tray comes back to choose again.
  */
@@ -30,6 +31,7 @@ const BoardsNewRoute: React.FC = () => {
   const reduceMotion = useReducedMotion()
   const { data: heroes, status: heroesStatus, refetch: refetchHeroes, isFetching: isHeroesFetching } = useHeroesQuery()
   const { mutateAsync: createBoard, status: createStatus, variables: chosen } = useCreateBoardMutation()
+  const [game, setGame] = useState<Game | null>(null)
   const [hovered, setHovered] = useState<Start['id'] | null>(null)
   const [folded, setFolded] = useState(false)
 
@@ -45,8 +47,12 @@ const BoardsNewRoute: React.FC = () => {
     }
   }, [])
 
-  // Each start laid out once per hero list
-  const starts = useMemo(() => (heroes ? STARTS.map((start) => resolveStart(start, heroes)) : []), [heroes])
+  // Every game's starts, laid out once per hero list
+  const allStarts = useMemo(
+    () => (heroes ? Object.values(STARTS).flatMap((starts) => starts.map((start) => resolveStart(start, heroes))) : []),
+    [heroes]
+  )
+  const starts = allStarts.filter((start) => start.game === game)
 
   if (heroesStatus === 'pending') return <PageSpinner />
 
@@ -86,8 +92,8 @@ const BoardsNewRoute: React.FC = () => {
   const shownId = phase === 'choosing' || hovered ? hovered : chosen?.id
   const shown = starts.find((start) => start.id === shownId)
 
-  // Room for the tallest start, so the page doesn't change height from one to the next
-  const height = Math.max(0, ...starts.flatMap((start) => start.categories.map(startCategoryBottom)))
+  // Room for the tallest start of either game, so the page doesn't change height from one to the next
+  const height = Math.max(0, ...allStarts.flatMap((start) => start.categories.map(startCategoryBottom)))
 
   return (
     <div className="overflow-x-clip">
@@ -104,7 +110,7 @@ const BoardsNewRoute: React.FC = () => {
                 phase === 'saving' ? 'opacity-100' : 'opacity-60'
               )}>
               {shown.categories.map((category) => (
-                <StartCategoryCard key={category.name} category={category} variant="ghost" />
+                <StartCategoryCard key={category.name} category={category} game={shown.game} variant="ghost" />
               ))}
             </div>
           )}
@@ -112,7 +118,19 @@ const BoardsNewRoute: React.FC = () => {
         <div className="pointer-events-none h-100" />
       </Container>
 
-      <StartTray phase={phase} chosen={chosen} folded={folded} starts={starts} onHover={setHovered} onChoose={choose} />
+      <StartTray
+        phase={phase}
+        game={game}
+        onChooseGame={(next) => {
+          setHovered(null)
+          setGame(next)
+        }}
+        chosen={chosen}
+        folded={folded}
+        starts={starts}
+        onHover={setHovered}
+        onChoose={choose}
+      />
     </div>
   )
 }

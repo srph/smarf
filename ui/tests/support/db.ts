@@ -1,13 +1,14 @@
 // In-memory stand-in for the Laravel API's data, shaped like its JSON responses.
 // Each test starts from `resetDb()`; tests can seed more with the helpers below.
 
-import { type CategoryColor } from '~/src/types/api'
+import { type CategoryColor, type Game } from '~/src/types/api'
 
 export interface DbHero {
   id: string
+  game: Game
   name: string
   thumbnail: string
-  attribute: 'strength' | 'agility' | 'intelligence' | 'universal'
+  attribute: 'strength' | 'agility' | 'intelligence' | 'universal' | null
 }
 
 export interface DbPivot {
@@ -35,6 +36,7 @@ export interface DbBoard {
   slug: string
   user_id: string
   name: string
+  game: Game
   is_favorite: boolean | null
   favorited_at: string | null
   is_public: boolean
@@ -59,20 +61,26 @@ export const ADMIN_EMAIL = 'seraphipod@gmail.com'
 
 const NOW = '2026-11-01T00:00:00.000000Z'
 
-const hero = (name: string, attribute: DbHero['attribute']): DbHero => ({
+const hero = (name: string, attribute: DbHero['attribute'], game: Game = 'dota'): DbHero => ({
   id: `hero-${name.toLowerCase().replace(/\W+/g, '-')}`,
+  game,
   name,
   thumbnail: `https://cdn.test/heroes/${name.toLowerCase()}.png`,
   attribute
 })
 
+// Sorted by name, like the API
 export const HEROES: DbHero[] = [
   hero('Abaddon', 'universal'),
-  hero('Axe', 'strength'),
+  hero('Abrams', null, 'deadlock'),
   hero('Anti-Mage', 'agility'),
-  hero('Juggernaut', 'agility'),
+  hero('Axe', 'strength'),
+  hero('Bebop', null, 'deadlock'),
   hero('Crystal Maiden', 'intelligence'),
-  hero('Lion', 'intelligence')
+  hero('Haze', null, 'deadlock'),
+  hero('Juggernaut', 'agility'),
+  hero('Lion', 'intelligence'),
+  hero('Viscous', null, 'deadlock')
 ]
 
 export const TEST_USER: DbUser = {
@@ -150,6 +158,7 @@ export function seedBoard(
     updated_at?: string
     is_public?: boolean
     user_id?: string
+    game?: Game
   } = {}
 ): DbBoard {
   const board: DbBoard = {
@@ -157,6 +166,7 @@ export function seedBoard(
     slug: nextSlug(),
     user_id: opts.user_id ?? TEST_USER.id,
     name,
+    game: opts.game ?? 'dota',
     is_favorite: opts.is_favorite ?? null,
     favorited_at: opts.is_favorite ? (opts.favorited_at ?? NOW) : null,
     is_public: opts.is_public ?? false,

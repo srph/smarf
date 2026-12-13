@@ -24,7 +24,12 @@ const addHeroVariables = (category: Category, hero: Hero): AddHeroVariables => (
   hero_buffer_id: uuid(),
   // @TODO: Use getHeroOrder utility
   hero_order: category.heroes.length ? last(category.heroes).pivot.order + ORDER_LAST_BUFFER : ORDER_FIRST_BUFFER,
-  category_height: getCategoryHeight({ categoryWidth: category.width, heroCount: category.heroes.length + 1 })
+  // The hero is the board's game's
+  category_height: getCategoryHeight({
+    categoryWidth: category.width,
+    heroCount: category.heroes.length + 1,
+    game: hero.game
+  })
 })
 
 /** Add a hero to a category (variables from `addHeroVariables`). It shows right away. */

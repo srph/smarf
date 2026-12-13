@@ -1,21 +1,21 @@
-// @TODO: Should remove unused/redundant variables
+import { type Game } from '~/src/types/api'
+
 export const BOARD_WORKSPACE_ALLOWANCE = 800
 
-export const CATEGORY_HERO_ASPECT_RATIO = '16:9'
-export const CATEGORY_HERO_ASPECT_RATIO_MULTIPLIER = 9 / 16
-export const CATEGORY_HERO_WIDTH = 80
-export const CATEGORY_HERO_HEIGHT = 45
+/**
+ * A hero's portrait in a category, by the board's game. Dota's are wide (16:9); Deadlock's are tall (the wiki's 280×380
+ * gloat portraits, cropped a little). `categoryHeroCell` and `categoryInitialWidth` (utils.ts) build on it.
+ */
+export const CATEGORY_HERO_SIZE: Record<Game, { width: number; height: number }> = {
+  dota: { width: 80, height: 45 },
+  deadlock: { width: 44, height: 60 }
+}
 export const CATEGORY_HERO_X_TOTAL_PADDING = 8
 export const CATEGORY_HERO_Y_TOTAL_PADDING = 8
-export const CATEGORY_HERO_TOTAL_WIDTH = CATEGORY_HERO_WIDTH + CATEGORY_HERO_X_TOTAL_PADDING
-export const CATEGORY_HERO_TOTAL_HEIGHT = CATEGORY_HERO_HEIGHT + CATEGORY_HERO_Y_TOTAL_PADDING
 export const CATEGORY_HERO_CONTAINER_TOTAL_PADDING = 8
 
+// A new category has room for this many heroes and the add button.
 export const CATEGORY_HERO_INITIAL_COUNT = 3
-export const CATEGORY_ROW_WIDTH = CATEGORY_HERO_TOTAL_WIDTH * (CATEGORY_HERO_INITIAL_COUNT + 1) // The + 1 comes from the "new" placeholder
-export const CATEGORY_ROW_HEIGHT = CATEGORY_HERO_HEIGHT + CATEGORY_HERO_Y_TOTAL_PADDING
-export const CATEGORY_BODY_INITIAL_WIDTH = CATEGORY_ROW_WIDTH + CATEGORY_HERO_Y_TOTAL_PADDING
-export const CATEGORY_BODY_INITIAL_HEIGHT = CATEGORY_ROW_HEIGHT + CATEGORY_HERO_Y_TOTAL_PADDING
 
 export const CATEGORY_SPACING = 96
 

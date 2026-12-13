@@ -75,25 +75,31 @@ const F_WIDTH = 448
 const ROW_WIDTH = S_WIDTH + START_GAP + F_WIDTH
 
 /** The patch's meta, ranked S to F. */
-const tierListStart: Start = {
+const dotaTierListStart: Start = {
   id: 'tier-list',
+  game: 'dota',
   name: 'Tier List',
   description: 'Ranked by this patch’s 7000+ MMR meta, S to F.',
   glow: 'Bounty Hunter',
   layout: (heroes) => {
     // Bounty Hunter fills S on his own: five times over.
-    const s = startCategory('S Tier', byName(heroes, Array(5).fill(S_TIER[0])), {
+    const s = startCategory('dota', 'S Tier', byName(heroes, Array(5).fill(S_TIER[0])), {
       width: S_WIDTH,
       x: 0,
       y: 0,
       color: 'red'
     })
     // F stays grey: the bottom of the list.
-    const f = startCategory('F Tier', byName(heroes, F_TIER), { width: F_WIDTH, x: S_WIDTH + START_GAP, y: 0 })
+    const f = startCategory('dota', 'F Tier', byName(heroes, F_TIER), { width: F_WIDTH, x: S_WIDTH + START_GAP, y: 0 })
 
     let y = Math.max(startCategoryBottom(s), startCategoryBottom(f)) + START_GAP
     const tiers = TIERS.map(([name, names]) => {
-      const tier = startCategory(name, byName(heroes, names), { width: ROW_WIDTH, x: 0, y, color: TIER_COLORS[name] })
+      const tier = startCategory('dota', name, byName(heroes, names), {
+        width: ROW_WIDTH,
+        x: 0,
+        y,
+        color: TIER_COLORS[name]
+      })
       y = startCategoryBottom(tier) + START_GAP
       return tier
     })
@@ -103,6 +109,6 @@ const tierListStart: Start = {
 }
 
 /** Every hero name the tier list places, for the test that checks they all exist. */
-const TIER_LIST_NAMES = [...S_TIER, ...F_TIER, ...TIERS.flatMap(([, names]) => names)]
+const DOTA_TIER_LIST_NAMES = [...S_TIER, ...F_TIER, ...TIERS.flatMap(([, names]) => names)]
 
-export { TIER_LIST_NAMES, tierListStart }
+export { DOTA_TIER_LIST_NAMES, dotaTierListStart }

@@ -105,7 +105,7 @@ describe('board list', () => {
 
     await user.click(await screen.findByRole('button', { name: 'New Board' }))
 
-    expect(await screen.findByRole('region', { name: 'Start this board with' })).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'New board for' })).toBeInTheDocument()
     expect(currentPath()).toBe('/b/new')
     expect(db.boards).toHaveLength(0)
   })
@@ -135,7 +135,7 @@ describe('board list', () => {
     expect(await screen.findByText('Build your hero grid')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'New board' }))
 
-    expect(await screen.findByRole('region', { name: 'Start this board with' })).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'New board for' })).toBeInTheDocument()
     expect(currentPath()).toBe('/b/new')
   })
 
@@ -175,5 +175,32 @@ describe('board list', () => {
     expect(github).toHaveAttribute('target', '_blank')
     expect(screen.getByRole('menuitem', { name: 'Twitter (X)' })).toHaveAttribute('href', 'https://x.com/_srph')
     expect(screen.queryByRole('menuitem', { name: 'Account Settings' })).not.toBeInTheDocument()
+  })
+
+  it('tags each board with its game under All, and keeps a game’s tab to its boards', async () => {
+    seedBoard('Offlane pool', [])
+    seedBoard('Lane partners', [], { game: 'deadlock' })
+    const { user } = renderApp('/')
+
+    await screen.findByText('Lane partners')
+    expect(within(row('Lane partners')).getByText('Deadlock')).toBeInTheDocument()
+    expect(within(row('Offlane pool')).getByText('Dota 2')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Deadlock 1' }))
+
+    expect(boardNames()).toEqual(['Lane partners'])
+    expect(within(row('Lane partners')).queryByText('Deadlock')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Deadlock 1' })).toHaveAttribute('aria-pressed', 'true')
+    // In the link, so a refresh or Back keeps it
+    expect(window.location.search).toBe('?game=deadlock')
+  })
+
+  it('says when a game has no boards yet', async () => {
+    seedBoard('Offlane pool', [])
+    const { user } = renderApp('/?game=deadlock')
+
+    expect(await screen.findByText('No Deadlock boards yet.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'All 1' }))
+    expect(boardNames()).toEqual(['Offlane pool'])
   })
 })

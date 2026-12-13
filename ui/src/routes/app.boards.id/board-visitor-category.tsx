@@ -1,22 +1,23 @@
 import React from 'react'
 import {
   CATEGORY_HERO_CONTAINER_TOTAL_PADDING,
-  CATEGORY_HERO_HEIGHT,
-  CATEGORY_HERO_TOTAL_HEIGHT,
-  CATEGORY_HERO_WIDTH,
+  CATEGORY_HERO_SIZE,
   CATEGORY_HERO_X_TOTAL_PADDING,
   CATEGORY_TRAY_BORDER
 } from '~/src/contexts/board-list/constants'
+import { categoryHeroCell } from '~/src/contexts/board-list/utils'
 import { cn } from 'cn'
 import { CATEGORY_HEADER_FADE, categoryColorClass } from '~/src/lib/board/category-colors'
-import { type Category } from '~/src/types/api'
+import { type Category, type Game } from '~/src/types/api'
 
 interface Props {
   category: Category
+  /** The board's: it sizes the portraits. */
+  game: Game
 }
 
 /** A category on someone else's public board: the real card's look, with nothing to drag, rename, add or delete. */
-const BoardVisitorCategory: React.FC<Props> = ({ category }) => (
+const BoardVisitorCategory: React.FC<Props> = ({ category, game }) => (
   <section
     aria-label={category.name}
     className={cn(
@@ -46,13 +47,13 @@ const BoardVisitorCategory: React.FC<Props> = ({ category }) => (
             loading="lazy"
             draggable={false}
             className="rounded-sm bg-zinc-700 object-cover"
-            style={{ width: CATEGORY_HERO_WIDTH, height: CATEGORY_HERO_HEIGHT }}
+            style={CATEGORY_HERO_SIZE[game]}
           />
         </li>
       ))}
 
       {!category.heroes.length && (
-        <li className="flex items-center px-2 text-xs text-zinc-500" style={{ height: CATEGORY_HERO_TOTAL_HEIGHT }}>
+        <li className="flex items-center px-2 text-xs text-zinc-500" style={{ height: categoryHeroCell(game).height }}>
           No heroes yet
         </li>
       )}
