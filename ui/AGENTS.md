@@ -44,7 +44,8 @@ src/
 ├── config.ts     env vars (read them only here)
 └── index.css     Tailwind theme, focus rings, stacking order
 tests/            integration tests against a fake API (support/)
-public/           copied as-is
+public/           copied as-is; hero portraits in heroes/dota and heroes/deadlock
+scripts/          dota-portraits.sh: Steam's Dota portraits as WebP
 ```
 
 ## Naming
