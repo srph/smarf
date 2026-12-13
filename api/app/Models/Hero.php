@@ -22,7 +22,11 @@ class Hero extends Model
      *
      * @var array<int, string>
      */
+    /** The games Smarf has boards for. A board's heroes all come from its game. */
+    public const GAMES = ['dota', 'deadlock'];
+
     protected $fillable = [
+        'game',
         'name',
         'attribute',
         'thumbnail'

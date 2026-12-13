@@ -34,7 +34,8 @@ class BoardsController extends Controller
     {
         $board = Board::create([
             'user_id' => $request->user()->id,
-            'name' => $request->input('name')
+            'name' => $request->input('name'),
+            'game' => $request->input('game', 'dota')
         ]);
 
         collect($request->input('categories'))->each(function ($input) use ($board) {

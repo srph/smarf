@@ -20,7 +20,7 @@ class BoardsStoreTest extends TestCase
         Sanctum::actingAs(User::factory()->create(), ['*'], 'api');
 
         // Hero rows are inserted by migrations, so use two of those.
-        [$a, $b] = Hero::orderBy('name')->take(2)->get();
+        [$a, $b] = Hero::where('game', 'dota')->orderBy('name')->take(2)->get();
 
         $board = $this->postJson('/api/boards', [
             'name' => 'Untitled',
@@ -32,6 +32,8 @@ class BoardsStoreTest extends TestCase
 
         // The shape GET /boards/{board} returns, which the UI caches as is
         $this->assertSame('Untitled', $board['name']);
+        // Dota unless it says otherwise
+        $this->assertSame('dota', $board['game']);
         $this->assertArrayHasKey('is_favorite', $board);
         $this->assertNull($board['favorited_at']);
         // Categories come back in no set order (the UI places them by position), so look them up by name.
@@ -47,7 +49,7 @@ class BoardsStoreTest extends TestCase
     public function test_a_category_can_start_with_the_same_hero_twice()
     {
         Sanctum::actingAs(User::factory()->create(), ['*'], 'api');
-        $hero = Hero::first();
+        $hero = Hero::where('game', 'dota')->first();
 
         $board = $this->postJson('/api/boards', [
             'name' => 'Untitled',
@@ -95,6 +97,49 @@ class BoardsStoreTest extends TestCase
             'name' => 'Untitled',
             'categories' => [['color' => 'beige'] + $this->category('S Tier', [])]
         ])->assertUnprocessable();
+    }
+
+    public function test_creates_a_deadlock_board_with_deadlock_heroes()
+    {
+        Sanctum::actingAs(User::factory()->create(), ['*'], 'api');
+        $haze = Hero::where(['game' => 'deadlock', 'name' => 'Haze'])->firstOrFail();
+
+        $board = $this->postJson('/api/boards', [
+            'name' => 'Untitled',
+            'game' => 'deadlock',
+            'categories' => [$this->category('All Heroes', [[$haze, 1]])]
+        ])->assertOk()->json('board');
+
+        $this->assertSame('deadlock', $board['game']);
+        $this->assertSame('Haze', $board['categories'][0]['heroes'][0]['name']);
+    }
+
+    public function test_rejects_another_games_hero()
+    {
+        Sanctum::actingAs(User::factory()->create(), ['*'], 'api');
+        $axe = Hero::where(['game' => 'dota', 'name' => 'Axe'])->firstOrFail();
+        $haze = Hero::where(['game' => 'deadlock', 'name' => 'Haze'])->firstOrFail();
+
+        $this->postJson('/api/boards', [
+            'name' => 'Untitled',
+            'game' => 'deadlock',
+            'categories' => [$this->category('All Heroes', [[$axe, 1]])]
+        ])->assertUnprocessable();
+
+        // Left out, the game is Dota
+        $this->postJson('/api/boards', [
+            'name' => 'Untitled',
+            'categories' => [$this->category('All Heroes', [[$haze, 1]])]
+        ])->assertUnprocessable();
+    }
+
+    public function test_rejects_an_unknown_game()
+    {
+        Sanctum::actingAs(User::factory()->create(), ['*'], 'api');
+
+        $this->postJson('/api/boards', ['name' => 'Untitled', 'game' => 'artifact', 'categories' => []])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('game');
     }
 
     public function test_requires_sign_in()

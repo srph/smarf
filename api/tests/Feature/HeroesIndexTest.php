@@ -25,8 +25,19 @@ class HeroesIndexTest extends TestCase
 
     public function test_attributes_are_the_four_dota_ones()
     {
-        $attributes = collect($this->getJson('/api/heroes')->json('heroes'))->pluck('attribute')->unique()->sort()->values()->all();
+        $attributes = collect($this->getJson('/api/heroes')->json('heroes'))
+            ->where('game', 'dota')
+            ->pluck('attribute')->unique()->sort()->values()->all();
 
         $this->assertSame(['agility', 'intelligence', 'strength', 'universal'], $attributes);
+    }
+
+    public function test_lists_the_44_deadlock_heroes_without_attributes()
+    {
+        $heroes = collect($this->getJson('/api/heroes')->json('heroes'))->where('game', 'deadlock');
+
+        $this->assertCount(44, $heroes);
+        $this->assertSame([null], $heroes->pluck('attribute')->unique()->values()->all());
+        $this->assertSame('/heroes/deadlock/mo-and-krill.webp', $heroes->firstWhere('name', 'Mo & Krill')['thumbnail']);
     }
 }

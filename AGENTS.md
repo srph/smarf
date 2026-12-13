@@ -1,7 +1,8 @@
 # Smarf
 
-A Dota 2 hero organizer for the browser, recreating the in-game hero grid.
+A Dota 2 and Deadlock hero organizer for the browser, recreating the in-game hero grid.
 
+Each board is for one game.
 Boards hold resizable categories; categories hold ordered heroes.
 
 - **API** (`api/`): Laravel 9, PHP 8.1, MySQL 8, Discord sign-in. See [api/AGENTS.md](api/AGENTS.md).

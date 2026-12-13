@@ -40,10 +40,10 @@ class DevSessionTest extends TestCase
         $boards = $this->withToken($token)->getJson('/api/boards')->assertOk()->json('boards');
         $this->assertEqualsCanonicalizing(['Hero grid', 'Picks'], array_column($boards, 'name'));
 
-        // The grid places every hero once, like the Default start.
+        // The grid places every Dota hero once, like the Default start.
         $grid = Board::where('user_id', $user->id)->where('name', 'Hero grid')->sole();
         $this->assertTrue($grid->is_favorite);
-        $this->assertSame(Hero::count(), $grid->categories->sum(fn ($category) => $category->heroes->count()));
+        $this->assertSame(Hero::where('game', 'dota')->count(), $grid->categories->sum(fn ($category) => $category->heroes->count()));
 
         $picks = Board::where('user_id', $user->id)->where('name', 'Picks')->sole();
         $this->assertTrue($picks->is_public);

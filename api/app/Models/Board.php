@@ -33,6 +33,8 @@ class Board extends Model
     protected $fillable = [
         'user_id',
         'name',
+        // One of Hero::GAMES, set when the board is created
+        'game',
         'is_favorite',
         'favorited_at',
         'is_public'

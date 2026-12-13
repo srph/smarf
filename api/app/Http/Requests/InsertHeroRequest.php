@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class InsertHeroRequest extends FormRequest
 {
@@ -24,7 +25,11 @@ class InsertHeroRequest extends FormRequest
     public function rules()
     {
         return [
-            'hero_id' => 'required|exists:heroes,id',
+            // Only the board's game's heroes
+            'hero_id' => [
+                'required',
+                Rule::exists('heroes', 'id')->where('game', $this->route('category')->board->game)
+            ],
             'hero_order' => 'required|numeric',
             'category_height' => 'required|numeric'
         ];

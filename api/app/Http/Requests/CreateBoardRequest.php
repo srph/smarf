@@ -6,6 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 use App\Models\Category;
+use App\Models\Hero;
 
 class CreateBoardRequest extends FormRequest
 {
@@ -28,13 +29,19 @@ class CreateBoardRequest extends FormRequest
     {
         return [
             'name' => 'required',
+            // Dota when left out
+            'game' => ['sometimes', Rule::in(Hero::GAMES)],
             'categories.*.name' => 'required',
             'categories.*.x_position' => 'required|numeric',
             'categories.*.y_position' => 'required|numeric',
             'categories.*.width' => 'required|numeric',
             'categories.*.height' => 'required|numeric',
             'categories.*.color' => ['nullable', Rule::in(Category::COLORS)],
-            'categories.*.heroes.*.id' => 'required|exists:heroes',
+            // Only the board's game's heroes
+            'categories.*.heroes.*.id' => [
+                'required',
+                Rule::exists('heroes', 'id')->where('game', $this->input('game', 'dota'))
+            ],
             'categories.*.heroes.*.order' => 'required|numeric',
         ];
     }

@@ -66,7 +66,7 @@ class DevSession extends Command
                 'name' => Str::headline($username),
             ]);
 
-            $heroes = Hero::orderBy('name')->get()->groupBy('attribute');
+            $heroes = Hero::where('game', 'dota')->orderBy('name')->get()->groupBy('attribute');
 
             $grid = Board::create([
                 'user_id' => $user->id,
