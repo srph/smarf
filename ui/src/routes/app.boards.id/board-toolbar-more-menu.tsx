@@ -34,7 +34,7 @@ const BoardToolbarMoreMenu: React.FC<Props> = ({ onDuplicate, onDelete, isDuplic
         className="text-red-400 focus-visible:inset-ring-red-400 data-highlighted:bg-red-500/14"
         onClick={onDelete}>
         <Icon icon={TrashIcon} size={16} />
-        Delete board…
+        Delete board
       </GlassMenu.Item>
     </GlassMenu.Popup>
   </GlassMenu.Root>
