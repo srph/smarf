@@ -9,7 +9,7 @@ const HandleContext = createContext<Handle | null>(null)
 
 /**
  * One tooltip for a whole toolbar. Moving between buttons glides it across and resizes it,
- * cross-fading the labels, instead of popping a fresh one.
+ * instead of popping a fresh one.
  */
 const BoardToolbarTooltips: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [handle] = useState(() => BaseTooltip.createHandle<React.ReactNode>())
@@ -35,18 +35,11 @@ const BoardToolbarTooltips: React.FC<{ children: React.ReactNode }> = ({ childre
                   'data-ending-style:translate-y-1 data-ending-style:opacity-0 data-ending-style:duration-150',
                   'data-starting-style:translate-y-1 data-starting-style:opacity-0'
                 )}>
-                {/* The old label slides out the way the pointer moves; the new one slides in behind it. */}
+                {/* The viewport resizes the popup to each label; the label itself swaps at once. */}
                 <BaseTooltip.Viewport
                   className={cn(
                     'relative size-full overflow-clip',
-                    '[&>*]:w-max [&>*]:max-w-96 [&>*]:px-2 [&>*]:py-1',
-                    '[&>*]:transition-[opacity,translate] [&>*]:duration-300 [&>*]:ease-morph',
-                    '[&>[data-previous]]:w-(--popup-width) [&>[data-previous][data-ending-style]]:opacity-0',
-                    '[&>[data-current][data-starting-style]]:opacity-0',
-                    'data-[activation-direction~=right]:[&>[data-current][data-starting-style]]:translate-x-3',
-                    'data-[activation-direction~=right]:[&>[data-previous][data-ending-style]]:-translate-x-3',
-                    'data-[activation-direction~=left]:[&>[data-current][data-starting-style]]:-translate-x-3',
-                    'data-[activation-direction~=left]:[&>[data-previous][data-ending-style]]:translate-x-3'
+                    '[&>*]:w-max [&>*]:max-w-96 [&>*]:px-2 [&>*]:py-1 [&>[data-previous]]:hidden'
                   )}>
                   {payload}
                 </BaseTooltip.Viewport>
