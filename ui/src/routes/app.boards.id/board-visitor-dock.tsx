@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import { useLocation, useNavigate } from 'react-router'
-import { Tooltip } from '@base-ui/react/tooltip'
 import { ArrowUpOnSquareIcon, DocumentDuplicateIcon, EyeIcon } from '@heroicons/react/20/solid'
 // Drawn for 16px, so the check keeps its weight at that size.
 import { CheckIcon } from '@heroicons/react/16/solid'
@@ -9,7 +8,7 @@ import { Icon } from '~/src/components/icon/icon'
 import { useAuthUser } from '~/src/contexts/auth-user/auth-user-provider'
 import { blurSwap, blurSwapHidden } from '~/src/lib/ui/blur-swap'
 import { useBoard } from './board-context'
-import { BoardToolbarIconButton, BoardToolbarTooltip } from './board-toolbar-tooltip'
+import { BoardToolbarIconButton, BoardToolbarTooltip, BoardToolbarTooltips } from './board-toolbar-tooltip'
 import { MetalButton } from './metal-button'
 import { useDuplicateBoardMutation } from './mutations/use-duplicate-board-mutation'
 
@@ -73,7 +72,7 @@ const BoardVisitorDock: React.FC = () => {
   }
 
   return (
-    <Tooltip.Provider delay={200}>
+    <BoardToolbarTooltips>
       <div className="pointer-events-none fixed inset-x-0 bottom-6 z-(--z-board-toolbar) flex justify-center px-4">
         <div
           className={cn(
@@ -125,7 +124,7 @@ const BoardVisitorDock: React.FC = () => {
           </span>
         </div>
       </div>
-    </Tooltip.Provider>
+    </BoardToolbarTooltips>
   )
 }
 

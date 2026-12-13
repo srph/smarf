@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { useNavigate } from 'react-router'
 import { AnimatePresence, motion, type Transition } from 'motion/react'
-import { Tooltip } from '@base-ui/react/tooltip'
 import { ExclamationCircleIcon, GlobeAltIcon, LinkIcon, PencilIcon } from '@heroicons/react/20/solid'
 import { Icon } from '~/src/components/icon/icon'
 import { FavoriteIcon } from '~/src/components/favorite-icon/favorite-icon'
@@ -15,7 +14,7 @@ import { BoardToolbarMoreMenu } from './board-toolbar-more-menu'
 import { BoardToolbarRenamePanel } from './board-toolbar-rename-panel'
 import { BoardToolbarSharePanel } from './board-toolbar-share-panel'
 import { BoardToolbarSwitcher } from './board-toolbar-switcher'
-import { BoardToolbarIconButton } from './board-toolbar-tooltip'
+import { BoardToolbarIconButton, BoardToolbarTooltips } from './board-toolbar-tooltip'
 import { useToolbarSaveStatus } from './use-toolbar-save-status'
 import { NEW_BOARD_DOCK, NEW_BOARD_SLIDE, useNewBoardHandoff } from './use-new-board-handoff'
 import { blurSwap, blurSwapHidden } from '~/src/lib/ui/blur-swap'
@@ -98,7 +97,7 @@ const BoardToolbar: React.FC = () => {
   }, [isEditing])
 
   return (
-    <Tooltip.Provider delay={200}>
+    <BoardToolbarTooltips>
       <div className="pointer-events-none fixed inset-x-0 bottom-6 z-(--z-board-toolbar) flex justify-center px-4">
         <div className="pointer-events-auto flex items-end gap-2">
           <motion.div
@@ -213,7 +212,7 @@ const BoardToolbar: React.FC = () => {
           </div>
         </div>
       </div>
-    </Tooltip.Provider>
+    </BoardToolbarTooltips>
   )
 }
 
