@@ -15,7 +15,7 @@ interface Props {
 /** Placeholder for BoardList while the boards load: the real heading, then the same row sizes as grey bars. */
 const BoardListSkeleton: React.FC<Props> = ({ title }) => {
   return (
-    <div className="mx-auto w-120">
+    <div className="mx-auto w-180">
       {/* The heading doesn't depend on the boards, so it shows for real: same element and classes as BoardList's */}
       <h5 className="mb-4 text-xs font-bold text-zinc-300">{title}</h5>
 
@@ -23,19 +23,17 @@ const BoardListSkeleton: React.FC<Props> = ({ title }) => {
         <span className="sr-only">Loading your boards…</span>
 
         {rows.map((row, i) => (
-          // Same box as BoardListItem: p-4 around an lg title with my-4.5, then a p-4 star button.
+          // Same box as BoardListItem: h-18 with mb-3, the name over its details from pl-5, then the star's disc.
           <div
             key={i}
-            className={cn('flex items-center rounded-xl bg-zinc-800 not-last:mb-4', row.opacity)}
+            className={cn('mb-3 flex h-18 items-center rounded-xl bg-zinc-800', row.opacity)}
             aria-hidden="true">
-            <div className="flex w-full items-center justify-between p-4 pr-0">
-              <div className="my-4.5 flex h-7 items-center">
-                <div className={cn('h-3 rounded-sm bg-zinc-700', row.title)} />
-              </div>
-              <div className="h-2 w-16 rounded-sm bg-zinc-700" />
+            <div className="flex flex-1 flex-col gap-2.5 pl-5">
+              <div className={cn('h-3 rounded-sm bg-zinc-700', row.title)} />
+              <div className="h-2 w-28 rounded-sm bg-zinc-700" />
             </div>
-            <div className="p-4">
-              <div className="size-6 rounded-sm bg-zinc-700" />
+            <div className="py-2 pr-4 pl-2">
+              <div className="size-8 rounded-full bg-zinc-700" />
             </div>
           </div>
         ))}

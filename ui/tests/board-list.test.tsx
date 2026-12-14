@@ -8,39 +8,56 @@ import { currentPath, renderApp, screen } from './support/render'
 // The board names in the list, top to bottom.
 const boardNames = () => screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
 
-// A board's row: its link and its star button.
+// A board's row (or the card): its link and its star button.
 const row = (name: string) => screen.getByRole('heading', { level: 3, name }).closest('a')!.parentElement!
 
+// The card on top, for the first favorite; null when nothing is starred.
+const featuredName = () =>
+  screen.queryByRole('region', { name: 'Your favorite' })?.querySelector('h3')?.textContent ?? null
+
+// The list holds still while a star plays, then rows fold and slide; wait that out.
+const settled = { timeout: 3000 }
+
 describe('board list', () => {
-  it('lists favorites first, the latest favorited on top, then the rest newest first', async () => {
+  it('features the first favorite in a card, then lists the other favorites, latest first, then the rest newest first', async () => {
     seedBoard('Ranked', [], { is_favorite: true, favorited_at: '2026-11-03T00:00:00.000000Z' })
     seedBoard('Turbo', [])
     seedBoard('Captains Mode', [], { is_favorite: true, favorited_at: '2026-11-02T00:00:00.000000Z' })
     seedBoard('Ability Draft', [])
+    seedBoard('Offlane', [], { is_favorite: true, favorited_at: '2026-11-04T00:00:00.000000Z' })
     renderApp('/')
 
     await screen.findByText('Ranked')
-    expect(boardNames()).toEqual(['Ranked', 'Captains Mode', 'Ability Draft', 'Turbo'])
+    expect(featuredName()).toBe('Captains Mode')
+    expect(boardNames()).toEqual(['Captains Mode', 'Offlane', 'Ranked', 'Ability Draft', 'Turbo'])
   })
 
-  it('puts a newly favorited board above the other favorites, even newer boards', async () => {
+  it('shows no card while nothing is starred', async () => {
+    seedBoard('Turbo', [])
+    renderApp('/')
+
+    await screen.findByText('Turbo')
+    expect(featuredName()).toBeNull()
+  })
+
+  it('puts a newly favorited board at the top of the list, under the card', async () => {
     seedBoard('Turbo', [])
     seedBoard('Ranked', [], { is_favorite: true })
     seedBoard('Captains Mode', [], { is_favorite: true })
     const { user } = renderApp('/')
 
     await screen.findByText('Turbo')
-    expect(boardNames()).toEqual(['Captains Mode', 'Ranked', 'Turbo'])
+    expect(boardNames()).toEqual(['Ranked', 'Captains Mode', 'Turbo'])
 
     await user.click(within(row('Turbo')).getByTitle('Favorite board'))
 
-    // On top right away, and still on top once the list is refetched with the server's favorited_at.
-    expect(boardNames()).toEqual(['Turbo', 'Captains Mode', 'Ranked'])
+    // On top once the star has played, and still on top once the list is refetched with the server's favorited_at.
+    await waitFor(() => expect(boardNames()).toEqual(['Ranked', 'Turbo', 'Captains Mode']), settled)
     await waitFor(() => expect(db.boards[0].favorited_at).not.toBeNull())
-    await waitFor(() => expect(boardNames()).toEqual(['Turbo', 'Captains Mode', 'Ranked']))
+    expect(boardNames()).toEqual(['Ranked', 'Turbo', 'Captains Mode'])
   })
 
-  it('favorites a board from the list, moving it to the top', async () => {
+  it('moves the first favorite from the list into the card', async () => {
     seedBoard('Ranked', [])
     const board = seedBoard('Turbo', [])
     seedBoard('Ability Draft', [])
@@ -51,9 +68,28 @@ describe('board list', () => {
 
     await user.click(within(row('Turbo')).getByTitle('Favorite board'))
 
+    // The star fills where it was clicked; then the row leaves the list for the card.
     expect(within(row('Turbo')).getByTitle('Unfavorite board')).toBeInTheDocument()
-    expect(boardNames()).toEqual(['Turbo', 'Ability Draft', 'Ranked'])
+    await waitFor(() => expect(featuredName()).toBe('Turbo'), settled)
+    await waitFor(() => expect(boardNames()).toEqual(['Turbo', 'Ability Draft', 'Ranked']), settled)
     await waitFor(() => expect(db.boards.find((b) => b.id === board.id)!.is_favorite).toBe(true))
+  })
+
+  it('hands the card to the next favorite when it is unstarred, and drops it after the last', async () => {
+    seedBoard('Ranked', [], { is_favorite: true, favorited_at: '2026-11-02T00:00:00.000000Z' })
+    seedBoard('Turbo', [], { is_favorite: true, favorited_at: '2026-11-03T00:00:00.000000Z' })
+    const { user } = renderApp('/')
+
+    await screen.findByText('Turbo')
+    expect(featuredName()).toBe('Ranked')
+
+    await user.click(within(row('Ranked')).getByTitle('Unfavorite board'))
+    await waitFor(() => expect(boardNames()).toEqual(['Turbo', 'Ranked']), settled)
+    expect(featuredName()).toBe('Turbo')
+
+    await user.click(within(row('Turbo')).getByTitle('Unfavorite board'))
+    await waitFor(() => expect(featuredName()).toBeNull(), settled)
+    await waitFor(() => expect(boardNames()).toEqual(['Turbo', 'Ranked']), settled)
   })
 
   it('favorites a board before the server answers, and undoes it if the save fails', async () => {
@@ -72,13 +108,14 @@ describe('board list', () => {
     await screen.findByText('Turbo')
     await user.click(within(row('Turbo')).getByTitle('Favorite board'))
 
-    // Moved to the top while the request is still pending.
-    expect(boardNames()).toEqual(['Turbo', 'Ranked'])
+    // In the card while the request is still pending.
+    await waitFor(() => expect(featuredName()).toBe('Turbo'), settled)
 
     release()
 
     // The save failed, so the list is refetched and matches the server again.
-    await waitFor(() => expect(boardNames()).toEqual(['Ranked', 'Turbo']))
+    await waitFor(() => expect(featuredName()).toBeNull(), settled)
+    await waitFor(() => expect(boardNames()).toEqual(['Ranked', 'Turbo']), settled)
     expect(within(row('Turbo')).getByTitle('Favorite board')).toBeInTheDocument()
   })
 

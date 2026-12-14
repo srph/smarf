@@ -2,23 +2,30 @@ import React, { useState } from 'react'
 import { motion } from 'motion/react'
 import { cn } from 'cn'
 import { Link } from 'react-router'
-import { useFavoriteBoardMutation } from '~/src/queries/use-favorite-board-mutation'
-import { FavoriteIcon } from '~/src/components/favorite-icon/favorite-icon'
-import { PlainButton } from '~/src/components/plain-button/plain-button'
-import { TimeAgo } from '~/src/components/time-ago/time-ago'
-import { GAMES } from '~/src/lib/board/games'
 import { type BoardSummary } from '~/src/types/api'
+import { BoardArt } from './board-art'
+import { BoardMeta } from './board-meta'
+import { BoardStarButton } from './board-star-button'
+import { FOLD_EASE, ROW_GAP, ROW_HEIGHT } from './board-list-motion'
 
-// Starts after the star's pop has begun (FavoriteIcon), so the pop is seen before the row slides away.
-const moveTransition = { duration: 0.3, ease: [0.2, 0.8, 0.3, 1], delay: 0.15 } as const
+// The art box on the row's right, in pixels: w-75 by h-18.
+const ART_WIDTH = 300
+const ART_HEIGHT = 72
+
+// A re-sort slides rows to their new places (layout="position").
+const moveTransition = { duration: 0.3, ease: FOLD_EASE } as const
 
 interface Props {
   board: BoardSummary
+  /** Which hero's face the art centers on. */
+  face: number
 }
 
-const BoardListItem: React.FC<Props> = ({ board }) => {
-  const { mutate: favoriteBoard } = useFavoriteBoardMutation(board.slug)
-
+/**
+ * A board in the list: its name and details, its game's art fading in from the right, and its star.
+ * Joining or leaving the list (to or from the card on top), it opens or folds shut, so the rows around it slide.
+ */
+const BoardListItem: React.FC<Props> = ({ board, face }) => {
   // The row whose star was just toggled slides past the others; keep it on top of them until it lands.
   const [isMoving, setIsMoving] = useState(false)
 
@@ -30,41 +37,56 @@ const BoardListItem: React.FC<Props> = ({ board }) => {
   }
 
   return (
-    // layout="position": when favoriting re-sorts the list, rows slide to their new places instead of jumping.
     <motion.div
       layout="position"
-      transition={moveTransition}
+      transition={{ layout: moveTransition }}
+      // Opening: room first, then the row fades in. Folding: the row fades out, then its room closes.
+      initial={{ opacity: 0, height: 0, marginBottom: 0 }}
+      animate={{
+        opacity: 1,
+        height: ROW_HEIGHT,
+        marginBottom: ROW_GAP,
+        transition: {
+          height: { delay: 0.19, duration: 0.29, ease: FOLD_EASE },
+          marginBottom: { delay: 0.19, duration: 0.29, ease: FOLD_EASE },
+          opacity: { delay: 0.48, duration: 0.16 }
+        }
+      }}
+      exit={{
+        opacity: 0,
+        height: 0,
+        marginBottom: 0,
+        transition: {
+          opacity: { duration: 0.19 },
+          height: { delay: 0.19, duration: 0.29, ease: FOLD_EASE },
+          marginBottom: { delay: 0.19, duration: 0.29, ease: FOLD_EASE }
+        }
+      }}
       onLayoutAnimationComplete={() => setIsMoving(false)}
       className={cn(
         // Focusing the link rings the whole row, star included; the star rings itself.
-        'relative flex items-center rounded-xl bg-zinc-700 ring-2 ring-transparent transition-shadow duration-200 not-last:mb-4 hover:ring-primary-500 has-[a:focus-visible]:ring-focus',
+        'group/row relative mb-3 flex h-18 items-center overflow-hidden rounded-xl bg-zinc-700 ring-2 ring-transparent transition-shadow duration-200 hover:ring-primary-500 has-[a:focus-visible]:ring-focus',
         isMoving && 'z-(--z-board-list-moving-item)'
       )}>
+      <BoardArt
+        board={board}
+        face={face}
+        width={ART_WIDTH}
+        height={ART_HEIGHT}
+        zoom={2.6}
+        focusX={190}
+        className="top-0 right-0 h-18 w-75 mask-l-from-45%"
+        imageClassName="group-hover/row:scale-108"
+      />
+
       <Link
         to={`/b/${board.slug}`}
-        className="flex w-full items-center justify-between p-4 pr-0 focus-visible:outline-none">
-        <h3 className="my-4.5 text-lg font-medium">{board.name}</h3>
-        <span className="flex items-center gap-2 text-xs whitespace-nowrap text-zinc-400">
-          {/* The list mixes both games' boards */}
-          <span className="rounded-md bg-white/7 px-1.5 py-0.5 text-2xs font-semibold tracking-wide text-zinc-300">
-            {GAMES[board.game].name}
-          </span>
-          <TimeAgo time={board.updated_at} />
-        </span>
+        className="relative flex min-w-0 flex-1 flex-col items-start justify-center gap-1 self-stretch pl-5 focus-visible:outline-none">
+        <h3 className="w-full truncate text-base font-semibold">{board.name}</h3>
+        <BoardMeta board={board} className="text-zinc-400" labelClassName="text-zinc-300" />
       </Link>
 
-      <PlainButton
-        type="button"
-        title={board.is_favorite ? 'Unfavorite board' : 'Favorite board'}
-        onClick={() => favoriteBoard({ is_favorite: !board.is_favorite })}
-        className="group/star focus-visible:outline-none">
-        {/* The ring hugs the star, so it stays inside the row. */}
-        <div className="p-3 text-zinc-400">
-          <div className="rounded-lg p-1 focus-gap-zinc-700 group-focus-visible/star:ring-focus">
-            <FavoriteIcon value={board.is_favorite} size={24} />
-          </div>
-        </div>
-      </PlainButton>
+      <BoardStarButton board={board} className="py-2 pr-4 pl-2" />
     </motion.div>
   )
 }
