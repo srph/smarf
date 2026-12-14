@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smarf Deadlock Boards</title>
+<link rel="stylesheet" href="https://use.typekit.net/qbq1ozm.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;500;600;700;900&display=swap">
+<style>
+  /* ---------- Page chrome (neutral reading surface) ---------- */
+  :root {
+    --bg: #f5f5f4; --card: #ffffff; --ink: #1c1917; --mute: #78716c; --line: #e7e5e4;
+    --good: #15803d; --good-bg: #f0fdf4; --bad: #b91c1c; --bad-bg: #fef2f2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 48px 16px 96px; }
+  @media (min-width: 1180px) { .wrap { margin-left: max(200px, calc((100vw - 1000px) / 2)); margin-right: auto; padding-right: 24px; } }
+  .brief h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 20px; }
+  .chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 48px; }
+  .chip { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--mute); }
+  .chip b { display: block; color: var(--ink); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
+  .variation { margin-bottom: 72px; scroll-margin-top: 24px; }
+  .v-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+  .v-id { flex: none; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 7px; background: var(--ink); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+  .v-head h2 { font-size: 18px; margin: 0; flex: 1; min-width: 200px; }
+  .pick, .ctl { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 7px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+  .pick:hover, .pick[aria-expanded="true"], .ctl:hover { border-color: #a8a29e; }
+  .screens { display: flex; gap: 4px; }
+  .ctl[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .pick:focus-visible, .ctl:focus-visible, .menu button:focus-visible, .minimap button:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  .menu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .menu[hidden] { display: none; }
+  .menu button { text-align: left; font: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; cursor: pointer; }
+  .menu button:hover { border-color: #a8a29e; }
+  .menu b { display: block; font-size: 13px; }
+  .menu span { font-size: 12px; color: var(--mute); }
+  @media (max-width: 640px) { .menu { grid-template-columns: 1fr; } }
+  .copied { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 13px; }
+  .copied[hidden] { display: none; }
+  .copied code, .copied input { flex: 1; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 7px 10px; color: var(--ink); min-width: 0; }
+  .copied em { font-style: normal; color: var(--good); font-weight: 600; white-space: nowrap; }
+  .frame { position: relative; border-radius: 12px; overflow-x: auto; overflow-y: hidden; box-shadow: 0 0 0 1px var(--line), 0 20px 40px -24px rgba(0,0,0,.35); }
+  .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 12px; }
+  .note { border-radius: 9px; padding: 8px 12px; font-size: 13px; border: 1px solid; }
+  .note.good { background: var(--good-bg); border-color: #bbf7d0; }
+  .note.bad { background: var(--bad-bg); border-color: #fecaca; }
+  .note::before { font-weight: 700; margin-right: 6px; }
+  .note.good::before { content: "Good"; color: var(--good); }
+  .note.bad::before { content: "Bad"; color: var(--bad); }
+  .further h2 { font-size: 22px; margin: 0 0 12px; }
+  .further .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .further .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+  .further .card b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin-bottom: 4px; }
+  .minimap { position: fixed; left: 16px; top: 50%; transform: translateY(-50%); z-index: 50; display: none; }
+  @media (min-width: 1180px) { .minimap { display: block; } }
+  .minimap ul { list-style: none; margin: 0; padding: 8px; border-radius: 10px; border: 1px solid transparent; }
+  .minimap:hover ul { background: var(--card); border-color: var(--line); }
+  .minimap button { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 5px 0; cursor: pointer; font: inherit; font-size: 12px; color: var(--mute); width: 100%; text-align: left; }
+  .minimap .line { flex: none; width: 14px; height: 2px; border-radius: 2px; background: #d6d3d1; transition: width .15s, background .15s; }
+  .minimap li.active .line { width: 26px; background: var(--ink); }
+  .minimap .lbl { display: none; white-space: nowrap; }
+  .minimap:hover .lbl { display: inline; }
+  .minimap li.active .lbl { color: var(--ink); font-weight: 600; }
+
+  /* ---------- Smarf's look, at real size ---------- */
+  .app {
+    --z50: #fafafa; --z200: #e4e4e7; --z300: #d4d4d8; --z400: #9f9fa9; --z500: #71717b; --z600: #52525c; --z700: #3f3f46; --z800: #27272a; --z900: #18181b; --z950: #09090b;
+    --nav: color-mix(in oklab, var(--z950) 70%, var(--z900));
+    --p200: oklch(87% 0.065 274.039); --p300: oklch(78.5% 0.115 274.713); --p400: oklch(67.3% 0.182 276.935); --p500: oklch(58.5% 0.233 277.117); --p950: oklch(25.7% 0.09 281.288);
+    position: relative; width: 960px; min-width: 960px; color: var(--z50); overflow: hidden;
+    font-family: 'interstate', 'Overpass', ui-sans-serif, system-ui, sans-serif; font-weight: 500; font-size: 14px; line-height: 1.43; -webkit-font-smoothing: antialiased;
+  }
+  .app * { box-sizing: border-box; }
+  .app svg { display: block; flex: none; }
+  :where(.app button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+  .app button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--nav), 0 0 0 4px var(--p400); }
+  .app.on-list { background: var(--nav); min-height: 660px; padding-bottom: 48px; }
+  .app.on-board { background: var(--z900); height: 700px; }
+
+  /* Navigation */
+  .nav { position: relative; z-index: 20; height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-bottom: 1px solid var(--z800); background: var(--nav); margin-bottom: 48px; }
+  .lockup { display: flex; align-items: center; gap: 10px; }
+  .badge { width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; border: 1px solid color-mix(in oklab, var(--p200) 40%, transparent);
+    background-image: linear-gradient(180deg, var(--p300) 0%, var(--p400) 42%, var(--p500) 58%, var(--p400) 100%); box-shadow: inset 0 1px 2px rgb(255 255 255 / .5), 0 0 8px color-mix(in oklab, var(--p500) 45%, transparent); }
+  .badge img { width: 14px; height: 14px; }
+  .word { padding-top: 4px; font-size: 18px; line-height: 1; font-weight: 900; letter-spacing: .025em; text-transform: uppercase; }
+  .nav-r { display: flex; align-items: center; gap: 12px; position: relative; }
+  .btn-sm { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 8px; border: 1px solid var(--z700) !important; border-radius: 6px; font-weight: 600; transition: background-color .15s; }
+  .btn-sm:hover, .btn-sm[aria-expanded="true"] { background: var(--z800) !important; }
+  .btn-sm svg { color: var(--z400); }
+  .avatar { width: 24px; height: 24px; border-radius: 9999px; }
+
+  /* Board list */
+  .col { width: 480px; margin: 0 auto; }
+  .col-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; min-height: 18px; }
+  .h5 { font-size: 12px; font-weight: 700; color: var(--z300); margin: 0; display: flex; gap: 6px; align-items: baseline; }
+  .h5 .n { color: var(--z500); font-weight: 600; }
+  .shelf + .shelf { margin-top: 32px; }
+  .row { position: relative; display: flex; align-items: center; border-radius: 12px; background: var(--z700); box-shadow: 0 0 0 2px transparent; transition: box-shadow .2s; margin-bottom: 16px; }
+  .row:hover { box-shadow: 0 0 0 2px var(--p500); }
+  .row-link { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 16px 0 16px 16px; }
+  .row-name { flex: 1; min-width: 0; margin: 18px 0; font-size: 18px; line-height: 28px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--z400); white-space: nowrap; }
+  .tag { font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--z300); background: rgb(255 255 255 / .07); border-radius: 6px; padding: 2px 6px; }
+  .star { padding: 12px; color: var(--z400); }
+  .star span { display: block; padding: 4px; border-radius: 8px; }
+  .star .on { color: #f0b100; }
+  .strip { display: flex; gap: 3px; align-items: center; }
+  .strip img { border-radius: 2px; object-fit: cover; background: var(--z800); box-shadow: 0 0 0 1px rgb(0 0 0 / .35); }
+  .strip.dota img { width: 36px; height: 20px; }
+  .strip.dl img { width: 20px; height: 27px; }
+  .elsewhere { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; padding: 12px 12px 12px 16px; border-radius: 12px; border: 1px dashed var(--z700); color: var(--z400); font-size: 13px; }
+  .elsewhere .strip { margin-right: 4px; }
+
+  /* Segmented control (game switch, tabs) */
+  .seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: rgb(255 255 255 / .05); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06); }
+  .seg button { height: 26px; padding: 0 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--z400); display: inline-flex; align-items: center; gap: 6px; transition: background-color .15s, color .15s; }
+  .seg button:hover { color: var(--z200); }
+  .seg button[aria-pressed="true"] { color: var(--p200); background: color-mix(in oklab, var(--p500) 22%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--p400) 40%, transparent); }
+  .seg .n { color: var(--z500); font-weight: 600; }
+  .seg button[aria-pressed="true"] .n { color: var(--p300); }
+
+  /* Popovers (glass-menu) */
+  .pop { position: absolute; top: calc(100% + 8px); z-index: 30; width: 296px; padding: 6px; border-radius: 12px; border: 1px solid rgb(255 255 255 / .1); background: rgb(39 39 42 / .82);
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / .7), 0 0 0 1px rgb(0 0 0 / .5); backdrop-filter: blur(16px) saturate(1.5); -webkit-backdrop-filter: blur(16px) saturate(1.5); animation: popin .16s cubic-bezier(.3,.7,.2,1); }
+  @keyframes popin { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+  .pop-label { padding: 6px 8px 4px; font-size: 11px; font-weight: 700; color: var(--z400); }
+  .pop-item { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 8px; transition: background-color .12s; }
+  .pop-item:hover { background: rgb(255 255 255 / .07); }
+  .pop-item b { display: block; font-weight: 600; }
+  .pop-item small { display: block; font-size: 12px; color: var(--z400); }
+  .pop-item .tick { margin-left: auto; color: var(--p300); }
+  .mini-fan { position: relative; flex: none; width: 56px; height: 40px; }
+  .mini-fan img { position: absolute; border-radius: 3px; object-fit: cover; box-shadow: 0 0 0 2px var(--z800), 0 4px 8px rgb(0 0 0 / .5); }
+  .gswitch { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px 0 4px; margin-left: 4px; border-radius: 8px; font-weight: 600; transition: background-color .15s; }
+  .gswitch:hover, .gswitch[aria-expanded="true"] { background: rgb(255 255 255 / .07); }
+  .gswitch img { width: 24px; height: 24px; border-radius: 4px; object-fit: cover; object-position: top; }
+  .gswitch .chev { color: var(--z500); }
+  .slash { color: var(--z700); font-size: 20px; font-weight: 300; margin-left: 6px; }
+
+  /* Board workspace and the start tray */
+  .ws { position: absolute; inset: 64px 0 0; background-image: radial-gradient(circle, var(--z500) 1.5px, transparent 1.5px), radial-gradient(circle, color-mix(in oklab, var(--z800), var(--z700) 40%) 1px, transparent 1px);
+    background-size: 64px 64px, 16px 16px; background-position: -32px 16px, -8px -8px; }
+  .ws .nav-gap { position: absolute; left: 16px; top: 48px; transition: opacity .3s; }
+  .ghost { opacity: .6; }
+  .ghost.solid { opacity: 1; }
+  .cat { position: absolute; top: 0; left: 0; display: inline-block; border-radius: 12px; --cc: transparent; }
+  .cat.g { background: rgb(39 39 42 / .8); box-shadow: 0 10px 15px -3px rgb(0 0 0 / .3), 0 0 0 1px rgb(0 0 0 / .5), inset 0 0 0 1px rgb(255 255 255 / .08); backdrop-filter: blur(4px); }
+  .cat.p { background: var(--z800); box-shadow: 0 25px 50px -12px rgb(0 0 0 / .75), 0 0 0 1px rgb(0 0 0 / .5), inset 0 0 0 1px rgb(255 255 255 / .12); }
+  .cat-h { position: relative; display: flex; height: 36px; align-items: center; gap: 8px; padding: 0 6px 0 8px; border-radius: 12px 12px 0 0; font-weight: 600; white-space: nowrap;
+    background: linear-gradient(180deg, color-mix(in oklab, var(--cc) 45%, transparent), transparent); }
+  .cat-h svg { color: rgb(255 255 255 / .3); }
+  .cat-t { display: flex; flex-wrap: wrap; padding: 3px; border-radius: 8px 8px 12px 12px; border: 1px solid rgb(255 255 255 / .08); background: var(--z900); }
+  .cell { flex: none; padding: 4px; }
+  .cell img, .cell .add { display: block; border-radius: 2px; object-fit: cover; background: var(--z700); }
+  .cat.p .cell img { filter: brightness(.62) grayscale(.9); transition: filter .25s; }
+  .start:hover .cat.p .cell img, .start:focus-visible .cat.p .cell img { filter: none; }
+  .add { display: flex !important; align-items: center; justify-content: center; gap: 6px; border: 2px dashed var(--z500); color: var(--z500); }
+  .add b { font-size: 12px; font-weight: 700; letter-spacing: .025em; color: var(--z50); }
+  .dl .add b { display: none; }
+
+  .tray { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 10; width: 840px; padding: 12px; border-radius: 12px; border: 1px solid rgb(255 255 255 / .1); background: rgb(39 39 42 / .88);
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / .7), 0 0 0 1px rgb(0 0 0 / .5), inset 0 1px 2px rgb(255 255 255 / .05); backdrop-filter: blur(16px) saturate(1.5); -webkit-backdrop-filter: blur(16px) saturate(1.5);
+    animation: rise .5s cubic-bezier(.3,.7,.2,1) .05s both; transition: width .5s cubic-bezier(.3,.7,.2,1); }
+  @keyframes rise { from { opacity: 0; transform: translate(-50%, 16px); } }
+  .tray-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 4px 10px; min-height: 36px; }
+  .tray-head h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--z200); display: flex; align-items: center; gap: 6px; }
+  .tray-head h3 em { font-style: normal; color: var(--z50); }
+  .back { display: grid; place-items: center; width: 26px; height: 26px; margin-left: -4px; border-radius: 6px; color: var(--z400); }
+  .back:hover { background: rgb(255 255 255 / .07); color: var(--z50); }
+  .starts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .starts.two { grid-template-columns: repeat(2, 1fr); }
+  .start { display: flex; flex-direction: column; border-radius: 12px; padding: 6px 6px 10px; background: rgb(255 255 255 / .03); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06); transition: background-color .15s, box-shadow .15s, translate .15s; }
+  .start:hover, .start:focus-visible { translate: 0 -2px; background: rgb(255 255 255 / .07); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14); }
+  .start b { padding: 0 4px; font-weight: 600; }
+  .start small { padding: 2px 4px 0; font-size: 12px; color: var(--z400); }
+  .pv { position: relative; height: 128px; margin-bottom: 10px; border-radius: 8px; overflow: hidden; background: var(--z900); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08);
+    -webkit-mask-image: linear-gradient(90deg, #000 78%, transparent), linear-gradient(180deg, #000 72%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, #000 78%, transparent), linear-gradient(180deg, #000 72%, transparent); mask-composite: intersect; }
+  .pv .glow { position: absolute; top: -36px; right: -24px; width: 240px; height: 136px; object-fit: cover; opacity: .3; filter: blur(24px) saturate(1.5); transition: opacity .25s; }
+  .start:hover .glow, .start:focus-visible .glow { opacity: .6; }
+  .pv .tilt { position: absolute; top: 0; left: 0; transform-origin: top left; transform: translate(14px, 30px) scale(.42) perspective(1400px) rotateX(36deg) rotateZ(-10deg); transform-style: preserve-3d; }
+  .pv .floor { position: absolute; inset: -416px -800px; z-index: -1; background: radial-gradient(circle, var(--z600) 1.9px, transparent 2.4px); background-size: 64px 64px; opacity: .6; }
+  /* A game card's art: three portraits fanned like a hand of cards */
+  .pv.fan { display: grid; place-items: center; }
+  .fan3 { position: relative; display: flex; justify-content: center; align-items: center; }
+  .fan3 img { border-radius: 3px; object-fit: cover; box-shadow: 0 0 0 3px var(--nav), 0 10px 20px rgb(0 0 0 / .6); transition: transform .25s cubic-bezier(.3,.7,.2,1); }
+  .fan3 img:nth-child(1) { transform: translate(12px, 8px) rotate(-6deg); }
+  .fan3 img:nth-child(2) { position: relative; z-index: 1; transform: translateY(-4px); }
+  .fan3 img:nth-child(3) { transform: translate(-12px, 8px) rotate(6deg); }
+  .start:hover .fan3 img:nth-child(1) { transform: translate(4px, 8px) rotate(-10deg); }
+  .start:hover .fan3 img:nth-child(3) { transform: translate(-4px, 8px) rotate(10deg); }
+  /* B2: B's fan, but the gap around the middle card is masked out of the side cards (transparent), not painted in the
+     page colour, so the glow shows through it */
+  .fan-svg { position: relative; z-index: 1; overflow: visible; }
+  /* B2b–d: the tray clips its outgoing content; the heading's small fan (B2c) */
+  .tray.clip { overflow: hidden; }
+  .head-fan { display: inline-flex; margin: -8px 2px -8px 0; }
+
+  /* B2d2–5: the game cards wear each game's cover art */
+  .cv-art { display: block; aspect-ratio: 460 / 215; margin-bottom: 10px; border-radius: 8px; overflow: hidden; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); }
+  .cv-art img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .5s cubic-bezier(.3,.7,.2,1); }
+  .start:hover .cv-art img { transform: scale(1.035); }
+
+  .cvs-box .start { flex-direction: row; align-items: center; gap: 16px; padding: 8px 16px 8px 8px; }
+  .cv-box { flex: none; width: 96px; height: 144px; perspective: 700px; }
+  .cv-box img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 6px; box-shadow: 0 12px 24px -6px rgb(0 0 0 / .7), 0 0 0 1px rgb(255 255 255 / .08);
+    transform-origin: 30% 50%; transition: transform .45s cubic-bezier(.3,.7,.2,1), box-shadow .45s; }
+  .start:hover .cv-box img { transform: rotateY(-14deg) rotateX(3deg) translateZ(8px); box-shadow: 14px 18px 28px -8px rgb(0 0 0 / .8), 0 0 0 1px rgb(255 255 255 / .14); }
+  .cv-text { display: flex; flex-direction: column; min-width: 0; }
+  .cvs-box .cv-text b { font-size: 16px; }
+  .cv-meta { margin: 10px 4px 0; font-size: 11px; font-weight: 600; color: var(--z500); }
+
+  .cvs-bleed .start { position: relative; isolation: isolate; height: 184px; padding: 0 14px 14px; justify-content: flex-end; overflow: hidden; }
+  .cvs-bleed .start::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgb(24 24 27 / .96) 8%, rgb(24 24 27 / .55) 42%, transparent 72%); }
+  .cv-bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; filter: grayscale(.9) brightness(.55); transition: filter .3s, transform .6s cubic-bezier(.3,.7,.2,1); }
+  .cv-bg.cv-dota { object-position: 50% 20%; }
+  .cv-bg.cv-dl { object-position: 50% 0; }
+  .start:hover .cv-bg, .start:focus-visible .cv-bg { filter: none; transform: scale(1.04); }
+  .cvs-bleed .cv-text b, .cvs-bleed .cv-text small { padding-left: 0; }
+
+  .cv-logo { position: relative; display: grid; place-items: center; height: 128px; margin-bottom: 10px; border-radius: 8px; overflow: hidden; background: var(--z900); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); }
+  .cv-blur { position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: blur(16px) saturate(1.4) brightness(.5); transition: filter .35s, transform .6s cubic-bezier(.3,.7,.2,1); }
+  .start:hover .cv-blur { filter: blur(12px) saturate(1.6) brightness(.72); transform: scale(1.06); }
+  .lg-dota { position: relative; width: 200px; filter: drop-shadow(0 4px 12px rgb(0 0 0 / .6)); }
+  .lg-dl { position: relative; display: flex; align-items: center; gap: 12px; filter: drop-shadow(0 4px 12px rgb(0 0 0 / .6)); }
+  .lg-dl img { width: 44px; height: 44px; }
+  .lg-dl span { font-size: 22px; font-weight: 700; letter-spacing: .32em; text-transform: uppercase; color: #efe3c9; }
+  .cv-logo + small { padding-top: 0; font-size: 13px; color: var(--z300); }
+  /* B2: only the backdrop (fill, rim, glow) fades out right and down; the fan sits on top of it, unfaded */
+  .pv.lift { overflow: visible; background: none; box-shadow: none; -webkit-mask-image: none; mask-image: none; }
+  .pv-bg { position: absolute; inset: 0; overflow: hidden; border-radius: 8px; background: var(--z900); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08);
+    -webkit-mask-image: linear-gradient(90deg, #000 78%, transparent), linear-gradient(180deg, #000 72%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, #000 78%, transparent), linear-gradient(180deg, #000 72%, transparent); mask-composite: intersect; }
+  .fan-svg image { transform-box: fill-box; transform-origin: center; transition: transform .25s cubic-bezier(.3,.7,.2,1); }
+  .fan-svg .l { transform: translate(12px, 8px) rotate(-6deg); }
+  .fan-svg .m { transform: translateY(-4px); }
+  .fan-svg .r { transform: translate(-12px, 8px) rotate(6deg); }
+  .start:hover .fan-svg .l { transform: translate(4px, 8px) rotate(-10deg); }
+  .start:hover .fan-svg .r { transform: translate(-4px, 8px) rotate(10deg); }
+  .new-pill { margin-left: 6px; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--p200); background: color-mix(in oklab, var(--p500) 25%, transparent); border-radius: 4px; padding: 1px 5px; vertical-align: 1px; }
+  .bar { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 10; width: 320px; height: 46px; display: grid; place-items: center; border-radius: 12px; border: 1px solid rgb(255 255 255 / .1); background: rgb(39 39 42 / .6);
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / .7), 0 0 0 1px rgb(0 0 0 / .5); backdrop-filter: blur(16px); font-weight: 600; animation: barin .35s cubic-bezier(.3,.7,.2,1); }
+  .bar span { background: linear-gradient(100deg, var(--z400) 30%, #fff 50%, var(--z400) 70%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: glint 1.6s ease-in-out infinite; }
+  @keyframes glint { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  @keyframes barin { from { width: 840px; height: 250px; opacity: .4; } }
+  .hint { position: absolute; right: 24px; top: 76px; z-index: 5; font-size: 12px; color: var(--z500); }
+  @media (prefers-reduced-motion: reduce) { .app *, .app *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<nav class="minimap" aria-label="Variations"><ul></ul></nav>
+
+<main class="wrap">
+  <section class="brief">
+    <h1>Two games, one board list: where does Deadlock go?</h1>
+    <div class="chips">
+      <div class="chip"><b>Portraits</b>Deadlock's are tall (280×380); Dota's are wide (16:9).</div>
+      <div class="chip"><b>One game a board</b>A board's heroes come from one game, never both.</div>
+      <div class="chip"><b>Look</b>Current Smarf: zinc surfaces, indigo accents, the start tray.</div>
+      <div class="chip"><b>Cost</b>Dota-only players shouldn't pay a new step.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="Now" data-v="now" data-name="Dota only">
+    <div class="v-head"><span class="v-id">Now</span><h2>Dota only</h2><button class="pick">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">One list, one tray, one choice.</div>
+      <div class="note bad">No room to say which game a board is.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="A" data-v="a" data-name="Game tag on rows, game switch in the tray">
+    <div class="v-head"><span class="v-id">A</span><h2>Game tag on rows, game switch in the tray</h2><button class="pick">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">Smallest change: same list, same tray.</div>
+      <div class="note good">The switch swaps every preview's portraits live.</div>
+      <div class="note bad">A mixed list gets hard to scan past ten boards.</div>
+      <div class="note bad">Switch sits in a corner; easy to start the wrong game.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="B" data-v="b" data-name="Game tabs on the list, game first in the tray">
+    <div class="v-head"><span class="v-id">B</span><h2>Game tabs on the list, game first in the tray</h2><button class="pick">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">Tabs keep a long list short.</div>
+      <div class="note good">Game cards show each portrait shape up front.</div>
+      <div class="note bad">Every new board costs one more click.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="B2" data-v="b2" data-name="B with masked portraits and a new Deadlock line">
+    <div class="v-head"><span class="v-id">B2</span><h2>B with masked portraits and a new Deadlock line</h2><button class="pick">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">The gap between cards is see-through: the glow runs through it.</div>
+      <div class="note good">Deadlock's line says what the game is.</div>
+      <div class="note bad">Needs an SVG or CSS mask per side card, not a ring.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="B2b" data-v="b2b" data-name="Push: game cards slide out, starts slide in">
+    <div class="v-head"><span class="v-id">B2b</span><h2>Push: game cards slide out, starts slide in</h2><button class="pick">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">Reads as a step forward; Back slides the other way.</div>
+      <div class="note good">The tray stays put and only grows.</div>
+      <div class="note bad">Sideways content inside an upward-growing tray: two directions at once.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="B2c" data-v="b2c" data-name="The chosen fan flies into the heading">
+    <div class="v-head"><span class="v-id">B2c</span><h2>The chosen fan flies into the heading</h2><button class="pick">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">Your choice travels with you and stays in sight.</div>
+      <div class="note good">Back flies it home to its card.</div>
+      <div class="note bad">Most code: a clone per choice, measured both ends.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="B2d" data-v="b2d" data-name="Cross-fade, then starts rise in turn">
+    <div class="v-head"><span class="v-id">B2d</span><h2>Cross-fade, then starts rise in turn</h2><button class="pick">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">Calmest; echoes the tray's own rise.</div>
+      <div class="note good">Least code: two fades and a stagger.</div>
+      <div class="note bad">No sense of direction between the steps.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="B2d2" data-v="b2d2" data-name="Steam capsules">
+    <div class="v-head"><span class="v-id">B2d2</span><h2>Steam capsules</h2><button class="pick">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">Recognisable at a glance; the logo is in the art.</div>
+      <div class="note good">One wide asset per game.</div>
+      <div class="note bad">The baked-in logo repeats the name under it.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="B2d3" data-v="b2d3" data-name="Box art beside the name">
+    <div class="v-head"><span class="v-id">B2d3</span><h2>Box art beside the name</h2><button class="pick">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">Reads like a game library; the box tilts on hover.</div>
+      <div class="note good">Room for a line about your boards.</div>
+      <div class="note bad">Tall boxes make the first step taller than the second.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="B2d4" data-v="b2d4" data-name="Full-bleed key art, grey until hover">
+    <div class="v-head"><span class="v-id">B2d4</span><h2>Full-bleed key art, grey until hover</h2><button class="pick">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">Most cinematic; grey until hover, like the start previews.</div>
+      <div class="note bad">Text over busy art needs a heavy scrim.</div>
+      <div class="note bad">Steam swaps this art each season; we'd host our own.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="B2d5" data-v="b2d5" data-name="Logo over blurred art">
+    <div class="v-head"><span class="v-id">B2d5</span><h2>Logo over blurred art</h2><button class="pick">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">Brand first, calm; the art turns into atmosphere.</div>
+      <div class="note good">Blur hides seasonal art changes.</div>
+      <div class="note bad">Deadlock has no wordmark asset; typed here.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="C" data-v="c" data-name="A shelf per game, New Board asks which">
+    <div class="v-head"><span class="v-id">C</span><h2>A shelf per game, New Board asks which</h2><button class="pick">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">Portrait strips tell the game without a label.</div>
+      <div class="note good">The game is chosen before /b/new; the tray stays as is.</div>
+      <div class="note bad">Favorites split across two shelves.</div>
+      <div class="note bad">Rows get busier.</div>
+    </div>
+  </section>
+
+  <section class="variation" data-id="D" data-v="d" data-name="The whole app switches game">
+    <div class="v-head"><span class="v-id">D</span><h2>The whole app switches game</h2><button class="pick">Pick</button></div>
+    <div class="frame"><div class="app"></div></div>
+    <div class="notes">
+      <div class="note good">No new step once you're in a game.</div>
+      <div class="note good">Each game's list stays short.</div>
+      <div class="note bad">The other game's boards are out of sight.</div>
+      <div class="note bad">A mode to remember; shared links must flip it.</div>
+    </div>
+  </section>
+
+  <section class="further">
+    <h2>Further Actions</h2>
+    <div class="cards">
+      <div class="card"><b>Explore</b>Explore from C: shelves, but favorites pinned above both.</div>
+      <div class="card"><b>Remix</b>Remix B: skip the game cards when you only own one game's boards.</div>
+      <div class="card"><b>Settle</b>Settle on B if most players will keep boards in both games.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+const FILE = '.kier/explore/0010-deadlock-boards.html';
+const ASSETS = '0010-assets';
+
+/* ---------- Heroes ---------- */
+const dota = (slug) => `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/${slug}.png`;
+// Gloat portraits from deadlock.wiki (Category:Gloat_Portraits): [file, thumb width]
+const DL_FILES = {
+  Abrams: 'Abrams_Gloat.png', Apollo: 'Apollo_Gloat.png', Baba: 'Baba_gloat.png', Bebop: 'Bebop_Gloat.png', Billy: 'Billy_Gloat.png',
+  Calico: 'Calico_Gloat.png', Celeste: 'Celeste_Gloat.png', 'Deadman Danny': 'Deadman_Danny_Gloat.png', 'The Doorman': 'Doorman_Gloat.png',
+  Drifter: 'Drifter_Gloat.png', Dynamo: 'Dynamo_Gloat.png', Graves: ['Graves_Gloat.png', 90], 'Grey Talon': 'Grey_Talon_Gloat.png', Haze: 'Haze_Gloat.png',
+  Holliday: 'Holliday_Gloat.png', Infernus: 'Infernus_Gloat.png', Ivy: 'Ivy_Gloat_.png', Kelvin: 'Kelvin_Gloat.png', 'Lady Geist': 'Lady_Geist_Gloat.png',
+  Lash: 'Lash_Gloat.png', McGinnis: 'McGinnis_Gloat.png', Mina: 'Mina_Gloat.png', Mirage: 'Mirage_Gloat_.png', 'Mo & Krill': 'Mo_%26_Krill_Gloat.png',
+  'Nurse Harrow': 'Nurse_Harrow_Gloat.png', Paige: 'Paige_Gloat.png', Paradox: 'Paradox_Gloat.png', Pocket: 'Pocket_Gloat.png', 'Rat King': 'Rat_King_Gloat.png',
+  Rem: 'Rem_Gloat_%28Familiar%29.png', Seven: 'Seven_Gloat.png', Shiv: 'Shiv_Gloat.png', Silver: ['Silver_Gloat_Portrait.png', 90], Sinclair: 'Sinclair_Gloat.png',
+  Solomon: 'Solomon_Gloat.png', Venator: ['Venator_Gloat.png', 90], Victor: 'Victor_Gloat.png', Vindicta: 'Vindicta_Gloat.png', Violet: 'Violet_gloat.png',
+  Viscous: 'Viscous_Gloat.png', Vyper: 'Vyper_Gloat.png', Warden: 'Warden_Gloat.png', Wraith: 'Wraith_Gloat.png', Yamato: 'Yamato_Gloat.png'
+};
+const DL_NAMES = Object.keys(DL_FILES);
+const dl = (name) => { const v = DL_FILES[name]; const [f, w] = Array.isArray(v) ? v : [v, 88]; return `https://cdn.deadlock.wiki/thumb/${f}/${w}px-${f}`; };
+const ini = (s) => s.replace(/^The /, '').split(/[\s_&]+/).filter(Boolean).map((w) => w[0].toUpperCase()).slice(0, 2).join('');
+
+const GAMES = {
+  dota: { name: 'Dota 2', cell: [80, 45], src: dota, fan: ['crystal_maiden', 'juggernaut', 'void_spirit'], icon: 'juggernaut', blurb: 'The in-game grid you know.' },
+  dl: { name: 'Deadlock', cell: [44, 60], src: dl, fan: ['Haze', 'Abrams', 'Lady Geist'], icon: 'Haze', blurb: 'All 44 heroes, tall portraits.' }
+};
+const img = (game, h, w, ht, cls = '') => `<img src="${GAMES[game].src(h)}" data-ini="${ini(h)}" alt="" loading="lazy" draggable="false" class="${cls}" style="width:${w}px;height:${ht}px">`;
+
+// A portrait that won't load becomes its hero's initials, so the layout still reads.
+document.addEventListener('error', (e) => {
+  const el = e.target;
+  if (el.tagName !== 'IMG' || !el.dataset.ini || el.dataset.failed) return;
+  el.dataset.failed = '1';
+  el.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 60"><defs><linearGradient id="g" x2="0" y2="1"><stop offset="0" stop-color="#52525c"/><stop offset="1" stop-color="#27272a"/></linearGradient></defs><rect width="44" height="60" fill="url(#g)"/><text x="22" y="34" font-family="sans-serif" font-size="13" font-weight="700" fill="#d4d4d8" text-anchor="middle">${el.dataset.ini}</text></svg>`);
+}, true);
+
+/* ---------- Boards ---------- */
+const BOARDS = [
+  { name: 'Patch 7.40 picks', game: 'dota', fav: true, t: '2 hours ago', heroes: ['invoker', 'void_spirit', 'mars', 'pangolier'] },
+  { name: 'Lane partners', game: 'dl', fav: true, t: '5 hours ago', heroes: ['Haze', 'Abrams', 'Infernus', 'Seven'] },
+  { name: 'Offlane pool', game: 'dota', t: 'yesterday', heroes: ['mars', 'tidehunter', 'primal_beast', 'axe'] },
+  { name: 'Spirit carries', game: 'dl', t: '3 days ago', heroes: ['Seven', 'Lash', 'Dynamo', 'Kelvin'] },
+  { name: 'Turbo comfort picks', game: 'dota', t: 'last week', heroes: ['pudge', 'sven', 'lina', 'zuus'] },
+  { name: 'Deadlock tier list', game: 'dl', t: '2 weeks ago', heroes: ['Wraith', 'Vindicta', 'Yamato', 'Paradox'] }
+];
+
+/* ---------- Starts, laid out like the app's (starts/*.ts) ---------- */
+const COLORS = { red: '#fb2c36', orange: '#ff6900', amber: '#fe9a00', yellow: '#f0b100', lime: '#7ccf00', green: '#00c950' };
+const CELL_PAD = 8, HEAD = 36, GAP = 32;
+function category(game, name, heroes, x, y, perRow, color) {
+  const [w, h] = GAMES[game].cell;
+  const rows = Math.ceil((heroes.length + 1) / perRow);
+  return { game, name, heroes, x, y, color, width: perRow * (w + CELL_PAD) + 8, bottom: y + HEAD + rows * (h + CELL_PAD) + 8 };
+}
+function stack(game, groups, perRow, cols = 1) {
+  const [w] = GAMES[game].cell;
+  const width = perRow * (w + CELL_PAD) + 8;
+  const out = []; let y = 0;
+  for (let i = 0; i < groups.length; i += cols) {
+    const row = groups.slice(i, i + cols).map(([name, heroes, color], j) => category(game, name, heroes, j * (width + GAP), y, perRow, color));
+    out.push(...row); y = Math.max(...row.map((c) => c.bottom)) + GAP;
+  }
+  return out;
+}
+const STARTS = {
+  dota: [
+    { id: 'default', name: 'Default', desc: 'The in-game grid: every hero, by attribute.', glow: 'axe', cats: stack('dota', [
+      ['Strength', ['axe', 'pudge', 'mars', 'tidehunter', 'sven', 'earthshaker', 'primal_beast', 'dawnbreaker']],
+      ['Agility', ['juggernaut', 'phantom_assassin', 'drow_ranger', 'antimage', 'faceless_void', 'slark', 'morphling', 'luna']],
+      ['Intelligence', ['crystal_maiden', 'lina', 'invoker', 'lion', 'zuus', 'storm_spirit', 'witch_doctor', 'rubick']],
+      ['Universal', ['void_spirit', 'pangolier', 'marci', 'snapfire', 'windrunner', 'mirana', 'dark_willow', 'hoodwink']]], 5, 2) },
+    { id: 'tier', name: 'Tier List', desc: 'This patch’s pro tiers, S to F.', glow: 'bounty_hunter', cats: stack('dota', [
+      ['S Tier', ['bounty_hunter'], 'red'], ['A Tier', ['enigma', 'spirit_breaker', 'slark', 'invoker', 'pudge'], 'orange'],
+      ['B Tier', ['earthshaker', 'luna', 'rubick', 'sven', 'juggernaut', 'witch_doctor', 'dawnbreaker'], 'amber'],
+      ['C Tier', ['hoodwink', 'dark_willow', 'marci', 'lich'], 'yellow'], ['D Tier', ['phantom_assassin', 'morphling', 'clinkz'], 'lime'],
+      ['F Tier', ['drow_ranger', 'bristleback'], 'green']], 8) },
+    { id: 'blank', name: 'Blank Slate', desc: 'Two small categories to rename, fill or delete.', glow: 'lion', cats: stack('dota', [
+      ['Pubstomp', ['lion', 'bounty_hunter']], ['Grief Squad', ['keeper_of_the_light', 'techies']]], 4, 2) }
+  ],
+  dl: [
+    { id: 'default', name: 'Default', desc: 'Every hero, A to Z.', glow: 'Abrams', cats: stack('dl', [['All Heroes', DL_NAMES]], 15) },
+    { id: 'tier', name: 'Tier List', desc: 'Community tiers, S to F.', glow: 'Seven', cats: stack('dl', [
+      ['S Tier', ['Haze', 'Seven'], 'red'], ['A Tier', ['Abrams', 'Infernus', 'Lady Geist', 'Wraith', 'Mirage'], 'orange'],
+      ['B Tier', ['Bebop', 'Dynamo', 'Kelvin', 'Lash', 'McGinnis', 'Paradox', 'Pocket', 'Shiv'], 'amber'],
+      ['C Tier', ['Grey Talon', 'Ivy', 'Vindicta', 'Warden', 'Yamato'], 'yellow'], ['D Tier', ['Viscous', 'Calico', 'Holliday'], 'lime'],
+      ['F Tier', ['Mo & Krill', 'Vyper'], 'green']], 12) },
+    { id: 'blank', name: 'Blank Slate', desc: 'Two small categories to rename, fill or delete.', glow: 'Bebop', cats: stack('dl', [
+      ['Pubstomp', ['Haze', 'Abrams']], ['Grief Squad', ['Bebop', 'Viscous']]], 4, 2) }
+  ]
+};
+
+/* ---------- Icons (heroicons 20 solid) ---------- */
+const svg = (d, s = 20, extra = 'fill="currentColor"') => `<svg width="${s}" height="${s}" viewBox="0 0 20 20" ${extra} aria-hidden="true">${d}</svg>`;
+const STAR_D = '<path fill-rule="evenodd" d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401Z"/>';
+const I = {
+  plus: svg('<path d="M2 4.25A2.25 2.25 0 0 1 4.25 2h2.5A2.25 2.25 0 0 1 9 4.25v2.5A2.25 2.25 0 0 1 6.75 9h-2.5A2.25 2.25 0 0 1 2 6.75v-2.5ZM2 13.25A2.25 2.25 0 0 1 4.25 11h2.5A2.25 2.25 0 0 1 9 13.25v2.5A2.25 2.25 0 0 1 6.75 18h-2.5A2.25 2.25 0 0 1 2 15.75v-2.5ZM11 4.25A2.25 2.25 0 0 1 13.25 2h2.5A2.25 2.25 0 0 1 18 4.25v2.5A2.25 2.25 0 0 1 15.75 9h-2.5A2.25 2.25 0 0 1 11 6.75v-2.5ZM15.25 11.75a.75.75 0 0 0-1.5 0v2h-2a.75.75 0 0 0 0 1.5h2v2a.75.75 0 0 0 1.5 0v-2h2a.75.75 0 0 0 0-1.5h-2v-2Z"/>', 16),
+  starOn: svg(STAR_D, 24),
+  starOff: svg(STAR_D.replace('fill-rule="evenodd" ', ''), 24, 'fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"'),
+  chevrons: svg('<path fill-rule="evenodd" d="M10.53 3.47a.75.75 0 0 0-1.06 0L6.22 6.72a.75.75 0 0 0 1.06 1.06L10 5.06l2.72 2.72a.75.75 0 1 0 1.06-1.06l-3.25-3.25Zm-4.31 9.81 3.25 3.25a.75.75 0 0 0 1.06 0l3.25-3.25a.75.75 0 1 0-1.06-1.06L10 14.94l-2.72-2.72a.75.75 0 0 0-1.06 1.06Z"/>', 16),
+  left: svg('<path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z"/>', 18),
+  check: svg('<path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z"/>', 16),
+  grip: svg('<path fill-rule="evenodd" d="M2 6.75A.75.75 0 0 1 2.75 6h14.5a.75.75 0 0 1 0 1.5H2.75A.75.75 0 0 1 2 6.75Zm0 6.5a.75.75 0 0 1 .75-.75h14.5a.75.75 0 0 1 0 1.5H2.75a.75.75 0 0 1-.75-.75Z"/>', 20),
+  addCircle: svg('<path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm.75-11.25a.75.75 0 0 0-1.5 0v2.5h-2.5a.75.75 0 0 0 0 1.5h2.5v2.5a.75.75 0 0 0 1.5 0v-2.5h2.5a.75.75 0 0 0 0-1.5h-2.5v-2.5Z"/>', 16)
+};
+
+/* ---------- What each variation changes ---------- */
+const FLAGS = {
+  now: { games: ['dota'] },
+  a: { games: ['dota', 'dl'], rowTag: true, traySwitch: true },
+  b: { games: ['dota', 'dl'], tabs: true, gameStep: true },
+  b2: { games: ['dota', 'dl'], tabs: true, gameStep: true, maskedFan: true, blurbs: { dl: 'Valve’s new 6v6 MOBA Shooter' } },
+  b2b: { games: ['dota', 'dl'], tabs: true, gameStep: true, maskedFan: true, blurbs: { dl: 'Valve’s new 6v6 MOBA Shooter' }, trayAnim: 'slide' },
+  b2c: { games: ['dota', 'dl'], tabs: true, gameStep: true, maskedFan: true, blurbs: { dl: 'Valve’s new 6v6 MOBA Shooter' }, trayAnim: 'morph' },
+  b2d: { games: ['dota', 'dl'], tabs: true, gameStep: true, maskedFan: true, blurbs: { dl: 'Valve’s new 6v6 MOBA Shooter' }, trayAnim: 'fade' },
+  b2d2: { games: ['dota', 'dl'], tabs: true, gameStep: true, blurbs: { dl: 'Valve’s new 6v6 MOBA Shooter' }, trayAnim: 'fade', cover: 'capsule' },
+  b2d3: { games: ['dota', 'dl'], tabs: true, gameStep: true, blurbs: { dl: 'Valve’s new 6v6 MOBA Shooter' }, trayAnim: 'fade', cover: 'box' },
+  b2d4: { games: ['dota', 'dl'], tabs: true, gameStep: true, blurbs: { dl: 'Valve’s new 6v6 MOBA Shooter' }, trayAnim: 'fade', cover: 'bleed' },
+  b2d5: { games: ['dota', 'dl'], tabs: true, gameStep: true, blurbs: { dl: 'Valve’s new 6v6 MOBA Shooter' }, trayAnim: 'fade', cover: 'logo' },
+  c: { games: ['dota', 'dl'], shelves: true, strip: true, newMenu: true, namedTray: true },
+  d: { games: ['dota', 'dl'], navGame: true, namedTray: true, elsewhere: true }
+};
+
+/* ---------- Pieces ---------- */
+function catCard(c, kind) {
+  const [w, h] = GAMES[c.game].cell;
+  const cells = c.heroes.map((hero) => `<div class="cell">${img(c.game, hero, w, h)}</div>`).join('');
+  return `<div class="cat ${kind} ${c.game}" style="transform:translate3d(${c.x}px,${c.y}px,0);${c.color ? `--cc:${COLORS[c.color]}` : ''}">
+    <div class="cat-h">${I.grip}<span>${c.name}</span></div>
+    <div class="cat-t" style="width:${c.width}px">${cells}<div class="cell"><div class="add" style="width:${w}px;height:${h}px">${I.addCircle}<b>Add</b></div></div></div></div>`;
+}
+// B2's fan, in SVG: each side card sits in a group masked by "everything but the middle card, grown by the gap".
+// The mask is in the fan's own space, so it stays put while the side cards spread on hover.
+let fanId = 0;
+// t < 1 draws a small one (a heading's): offsets shrink with it, set inline so hover doesn't spread it.
+const FAN_POSE = { l: [12, 8, -6], m: [0, -4, 0], r: [-12, 8, 6] };
+const fanSvg = (game, scale = 1, PAD = 24, t = 1) => {
+  const [w, h] = (game === 'dota' ? [80, 45] : [52, 71]).map((n) => n * scale);
+  const GAP_PX = Math.max(1.5, 3 * t), R = Math.max(1.5, 3 * t), W = 3 * w + 2 * PAD, H = h + 2 * PAD, id = `fan${++fanId}`;
+  const mx = PAD + w, my = PAD - 4 * t;
+  const pose = (cls) => { if (t === 1) return ''; const [x, y, r] = FAN_POSE[cls]; return ` style="transform:translate(${x * t}px,${y * t}px) rotate(${r}deg)"`; };
+  const card = (hero, i, cls) => `<clipPath id="${id}c${i}"><rect x="${PAD + i * w}" y="${PAD}" width="${w}" height="${h}" rx="${R}"/></clipPath>
+    <image class="${cls}"${pose(cls)} href="${GAMES[game].src(hero)}" x="${PAD + i * w}" y="${PAD}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id}c${i})"/>`;
+  const [l, m, r] = GAMES[game].fan;
+  return `<svg class="fan-svg" data-pad="${PAD}" data-w="${w}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+    <mask id="${id}m" maskUnits="userSpaceOnUse" x="-${W}" y="-${H}" width="${3 * W}" height="${3 * H}">
+      <rect x="-${W}" y="-${H}" width="${3 * W}" height="${3 * H}" fill="#fff"/>
+      <rect x="${mx - GAP_PX}" y="${my - GAP_PX}" width="${w + 2 * GAP_PX}" height="${h + 2 * GAP_PX}" rx="${R + GAP_PX}" fill="#000"/>
+    </mask>
+    <g mask="url(#${id}m)">${card(l, 0, 'l')}${card(r, 2, 'r')}</g>
+    ${card(m, 1, 'm')}
+  </svg>`;
+};
+const fan = (game, scale = 1) => {
+  const [w, h] = game === 'dota' ? [80, 45] : [52, 71];
+  return `<div class="fan3">${GAMES[game].fan.map((hero) => img(game, hero, w * scale, h * scale)).join('')}</div>`;
+};
+const miniFan = (game) => {
+  const pos = game === 'dota' ? [[0, 14, 34, 19, -8], [11, 6, 34, 19, 0], [22, 14, 34, 19, 8]] : [[4, 4, 22, 30, -8], [17, 1, 22, 30, 0], [30, 4, 22, 30, 8]];
+  return `<div class="mini-fan">${GAMES[game].fan.map((hero, i) => { const [x, y, w, h, r] = pos[i]; return img(game, hero, w, h).replace('style="', `style="left:${x}px;top:${y}px;transform:rotate(${r}deg);z-index:${i === 1 ? 1 : 0};`); }).join('')}</div>`;
+};
+
+function nav(f, s) {
+  const game = s.game;
+  const switcher = f.navGame ? `<span class="slash">/</span><button class="gswitch" data-act="menu" data-menu="game" aria-haspopup="menu" aria-expanded="${s.menu === 'game'}">${img(game, GAMES[game].icon, 24, 24)}${GAMES[game].name}<span class="chev">${I.chevrons}</span></button>` : '';
+  const gameMenu = s.menu === 'game' ? `<div class="pop" role="menu" style="left:118px"><div class="pop-label">Game</div>${f.games.map((g) => `<button class="pop-item" role="menuitemradio" aria-checked="${g === game}" data-act="set-game" data-game="${g}">${miniFan(g)}<span><b>${GAMES[g].name}</b><small>${BOARDS.filter((b) => b.game === g).length} boards</small></span>${g === game ? `<span class="tick">${I.check}</span>` : ''}</button>`).join('')}</div>` : '';
+  const newMenu = s.menu === 'new' ? `<div class="pop" role="menu" style="right:36px"><div class="pop-label">New board for</div>${f.games.map((g) => `<button class="pop-item" role="menuitem" data-act="pick-game" data-game="${g}">${miniFan(g)}<span><b>${GAMES[g].name}${g === 'dl' ? '<span class="new-pill">New</span>' : ''}</b><small>${GAMES[g].blurb}</small></span></button>`).join('')}</div>` : '';
+  const newAttrs = f.newMenu ? `aria-haspopup="menu" aria-expanded="${s.menu === 'new'}"` : '';
+  return `<div class="nav"><div class="lockup"><span class="badge"><img src="${ASSETS}/logo-mark.svg" alt=""></span><span class="word">Smarf</span>${switcher}</div>${gameMenu}
+    <div class="nav-r"><button class="btn-sm" data-act="new" ${newAttrs}>${I.plus}New Board</button><img class="avatar" src="${ASSETS}/avatar.png" alt="">${newMenu}</div></div>`;
+}
+
+function row(b, opts) {
+  const strip = opts.strip ? `<span class="strip ${b.game}">${b.heroes.map((h) => img(b.game, h, b.game === 'dota' ? 36 : 20, b.game === 'dota' ? 20 : 27)).join('')}</span>` : '';
+  const tag = opts.tag ? `<span class="tag">${GAMES[b.game].name}</span>·` : '';
+  return `<div class="row"><a class="row-link"><span class="row-name">${b.name}</span>${strip}<span class="row-meta">${tag}${b.t}</span></a>
+    <button class="star" title="${b.fav ? 'Unfavorite' : 'Favorite'} board"><span class="${b.fav ? 'on' : ''}">${b.fav ? I.starOn : I.starOff}</span></button></div>`;
+}
+
+function list(f, s) {
+  let boards = BOARDS.filter((b) => f.games.includes(b.game));
+  if (f.navGame) boards = boards.filter((b) => b.game === s.game);
+  if (f.tabs && s.tab !== 'all') boards = boards.filter((b) => b.game === s.tab);
+  let body;
+  if (f.shelves) {
+    body = f.games.map((g) => { const bs = boards.filter((b) => b.game === g); return `<div class="shelf"><div class="col-head"><h5 class="h5">${GAMES[g].name}<span class="n">${bs.length}</span></h5></div>${bs.map((b) => row(b, { strip: true })).join('')}</div>`; }).join('');
+  } else {
+    const tabs = f.tabs ? `<div class="seg" role="tablist">${[['all', 'All', BOARDS.length], ['dota', 'Dota 2', 3], ['dl', 'Deadlock', 3]].map(([k, l, n]) => `<button role="tab" data-act="tab" data-tab="${k}" aria-pressed="${s.tab === k}">${l}<span class="n">${n}</span></button>`).join('')}</div>` : '';
+    const tag = f.rowTag || (f.tabs && s.tab === 'all');
+    body = `<div class="col-head"><h5 class="h5">Your Boards</h5>${tabs}</div>${boards.map((b) => row(b, { tag })).join('')}`;
+    if (f.elsewhere) {
+      const other = f.games.find((g) => g !== s.game);
+      const n = BOARDS.filter((b) => b.game === other).length;
+      body += `<div class="elsewhere"><span>${n} more boards in ${GAMES[other].name}</span><button class="btn-sm" data-act="set-game" data-game="${other}">${img(other, GAMES[other].icon, 16, 16, '').replace('style="', 'style="border-radius:3px;object-fit:cover;object-position:top;')}Switch to ${GAMES[other].name}</button></div>`;
+    }
+  }
+  return `<div class="col">${body}</div>`;
+}
+
+function startCard(game, st) {
+  return `<button class="start" data-act="start" data-start="${st.id}">
+    <span class="pv" aria-hidden="true">${img(game, st.glow, 240, 136, 'glow')}<span class="tilt"><span class="floor"></span>${st.cats.map((c) => catCard(c, 'p')).join('')}</span></span>
+    <b>${st.name}</b><small>${st.desc}</small></button>`;
+}
+
+const BIG_FAN = { dota: 1.1, dl: 1 };
+const HEAD_FAN = { dota: 0.36, dl: 0.4 };
+// Each game's Steam art (the same CDN the app's Dota portraits come from)
+const STEAM = { dota: 570, dl: 1422450 };
+const steam = (g, file) => `https://cdn.cloudflare.steamstatic.com/steam/apps/${STEAM[g]}/${file}`;
+const wordmark = (g) => g === 'dota'
+  ? `<img class="lg-dota" src="${steam(g, 'logo.png')}" alt="">`
+  : `<span class="lg-dl"><img src="${steam(g, 'logo.png')}" alt=""><span>Deadlock</span></span>`;
+function coverCard(f, g) {
+  const name = `<b>${GAMES[g].name}${g === 'dl' ? '<span class="new-pill">New</span>' : ''}</b>`;
+  const blurb = `<small>${f.blurbs?.[g] ?? GAMES[g].blurb}</small>`;
+  const open = `<button class="start" data-act="choose-game" data-game="${g}">`;
+  if (f.cover === 'capsule') return `${open}<span class="cv-art" aria-hidden="true"><img src="${steam(g, 'header.jpg')}" alt=""></span>${name}${blurb}</button>`;
+  if (f.cover === 'box') return `${open}<span class="cv-box" aria-hidden="true"><img src="${steam(g, 'library_600x900_2x.jpg')}" alt=""></span><span class="cv-text">${name}${blurb}<span class="cv-meta">${g === 'dota' ? '3 boards' : '3 boards · 44 heroes'}</span></span></button>`;
+  if (f.cover === 'bleed') return `${open}<img class="cv-bg cv-${g}" src="${steam(g, 'library_hero.jpg')}" alt="" aria-hidden="true"><span class="cv-text">${name}${blurb}</span></button>`;
+  return `${open}<span class="cv-logo" aria-hidden="true"><img class="cv-blur" src="${steam(g, 'library_hero.jpg')}" alt="">${wordmark(g)}</span>${blurb}</button>`;
+}
+
+function trayInner(f, s, game) {
+  if (f.gameStep && s.step === 1 && f.cover) {
+    return `<div class="tray-head"><h3>New board for</h3></div><div class="starts two cvs-${f.cover}">${f.games.map((g) => coverCard(f, g)).join('')}</div>`;
+  }
+  if (f.gameStep && s.step === 1) {
+    return `<div class="tray-head"><h3>New board for</h3></div><div class="starts two">${f.games.map((g) => `<button class="start" data-act="choose-game" data-game="${g}">
+      ${f.maskedFan
+        ? `<span class="pv fan lift" aria-hidden="true"><span class="pv-bg">${img(g, GAMES[g].fan[1], 240, 136, 'glow')}</span>${fanSvg(g, g === 'dota' ? 1.1 : 1)}</span>`
+        : `<span class="pv fan" aria-hidden="true">${img(g, GAMES[g].fan[1], 240, 136, 'glow')}${fan(g, g === 'dota' ? 1.1 : 1)}</span>`}
+      <b>${GAMES[g].name}${g === 'dl' ? '<span class="new-pill">New</span>' : ''}</b><small>${f.blurbs?.[g] ?? GAMES[g].blurb}</small></button>`).join('')}</div>`;
+  }
+  {
+    const back = f.gameStep ? `<button class="back" data-act="back" aria-label="Choose another game">${I.left}</button>` : '';
+    const title = f.gameStep || f.namedTray ? `Start this <em>${GAMES[game].name}</em> board with` : 'Start this board with';
+    const sw = f.traySwitch ? `<div class="seg">${f.games.map((g) => `<button data-act="set-game" data-game="${g}" aria-pressed="${g === game}">${GAMES[g].name}</button>`).join('')}</div>` : '';
+    const headFan = f.trayAnim === 'morph' ? `<span class="head-fan" data-head-fan>${fanSvg(game, HEAD_FAN[game], 3, HEAD_FAN[game] / BIG_FAN[game])}</span>` : '';
+    return `<div class="tray-head"><h3>${back}${headFan}<span class="title">${title}</span></h3>${sw}</div><div class="starts">${STARTS[game].map((st) => startCard(game, st)).join('')}</div>`;
+  }
+}
+
+function board(f, s) {
+  const game = f.games.length === 1 ? 'dota' : s.game;
+  const inner = s.creating ? '' : trayInner(f, s, game);
+  const tray = s.creating ? `<div class="bar"><span>Creating ${s.creating}</span></div>`
+    : f.trayAnim ? `<section class="tray clip"><div class="tray-body">${inner}</div></section>` : `<section class="tray">${inner}</section>`;
+  const shown = s.creatingId ? STARTS[game].find((st) => st.id === s.creatingId) : null;
+  return `<div class="ws"><div class="nav-gap ghost ${shown ? 'solid' : ''}" data-ghost>${shown ? shown.cats.map((c) => catCard(c, 'g')).join('') : ''}</div></div>${tray}`;
+}
+
+/* ---------- Canvases ---------- */
+const sections = [...document.querySelectorAll('.variation')];
+sections.forEach((sec) => {
+  const v = sec.dataset.v, f = FLAGS[v], app = sec.querySelector('.app');
+  // ?screen=new&step=2&menu=new opens every canvas in that state
+  const q = new URLSearchParams(location.search);
+  const s = { screen: q.get('screen') || 'list', game: v === 'now' ? 'dota' : 'dl', tab: 'all', step: Number(q.get('step')) || 1, menu: q.get('menu'), creating: null, creatingId: null };
+  let timer;
+
+  // Board list / New board, beside Pick in the header
+  const screens = document.createElement('div');
+  screens.className = 'screens';
+  screens.innerHTML = '<button class="ctl" data-screen="list">Board list</button><button class="ctl" data-screen="new">New board</button>';
+  sec.querySelector('.pick').before(screens);
+  screens.addEventListener('click', (e) => { const b = e.target.closest('[data-screen]'); if (b) go(b.dataset.screen); });
+
+  function go(screen) { s.screen = screen; s.menu = null; s.step = 1; s.creating = null; s.creatingId = null; render(); }
+  function render() {
+    app.className = `app ${s.screen === 'list' ? 'on-list' : 'on-board'}`;
+    app.innerHTML = nav(f, s) + (s.screen === 'list' ? list(f, s) : board(f, s)) +
+      (f.newMenu && s.screen === 'list' && !s.menu ? '<span class="hint">Try New Board ↗</span>' : '') +
+      (f.navGame && s.screen === 'list' && !s.menu ? '<span class="hint" style="left:150px;right:auto">↖ Try the game switch</span>' : '');
+    screens.querySelectorAll('[data-screen]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.screen === s.screen)));
+  }
+
+  app.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-act]');
+    if (!el) { if (s.menu) { s.menu = null; render(); } return; }
+    const act = el.dataset.act;
+    if (act === 'new') { if (f.newMenu) { s.menu = s.menu === 'new' ? null : 'new'; render(); } else go('new'); }
+    else if (act === 'menu') { s.menu = s.menu === el.dataset.menu ? null : el.dataset.menu; render(); }
+    else if (act === 'set-game') { s.game = el.dataset.game; s.menu = null; render(); }
+    else if (act === 'pick-game') { s.game = el.dataset.game; go('new'); }
+    else if (act === 'tab') { s.tab = el.dataset.tab; render(); }
+    else if (act === 'choose-game') { if (busy) return; s.game = el.dataset.game; s.step = 2; f.trayAnim ? swap('fwd') : render(); }
+    else if (act === 'back') { if (busy) return; s.step = 1; f.trayAnim ? swap('back') : render(); }
+    else if (act === 'start') {
+      const game = f.games.length === 1 ? 'dota' : s.game;
+      const st = STARTS[game].find((x) => x.id === el.dataset.start);
+      s.creating = st.name; s.creatingId = st.id; render();
+      clearTimeout(timer);
+      timer = setTimeout(() => { s.creating = null; s.creatingId = null; if (s.screen === 'new') render(); }, 1800);
+    }
+  });
+
+  /* ---------- B2b–d: the tray stays; its content changes in place and its height morphs ---------- */
+  let busy = false;
+  function swap(dir) {
+    const tray = app.querySelector('.tray');
+    const old = tray.querySelector('.tray-body');
+    const nb = document.createElement('div');
+    nb.className = 'tray-body';
+    nb.innerHTML = trayInner(f, s, s.game);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { old.replaceWith(nb); return; }
+
+    busy = true;
+    const appRect = app.getBoundingClientRect();
+    // The fan that travels (B2c): the chosen card's, going forward; the heading's, going back
+    const fromFan = f.trayAnim === 'morph' && (dir === 'fwd' ? old.querySelector(`[data-game="${s.game}"] .fan-svg`) : old.querySelector('[data-head-fan] .fan-svg'));
+    const A = fromFan && fromFan.getBoundingClientRect();
+    const h0 = tray.getBoundingClientRect().height;
+
+    // The old content lifts out of the flow where it is; the new one sets the tray's height
+    old.style.cssText = 'position:absolute;left:12px;right:12px;top:12px;pointer-events:none';
+    tray.appendChild(nb);
+    const h1 = tray.getBoundingClientRect().height;
+    const EASE = 'cubic-bezier(.3,.7,.2,1)';
+    const D = 440;
+    tray.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: D, easing: EASE });
+
+    const cards = [...nb.querySelectorAll('.start')];
+    const head = nb.querySelector('.tray-head');
+    let done = D;
+
+    if (f.trayAnim === 'slide') {
+      const d = dir === 'fwd' ? 56 : -56;
+      old.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-d}px)` }], { duration: 170, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+      nb.animate([{ opacity: 0, transform: `translateX(${d}px)` }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 110, easing: EASE, fill: 'backwards' });
+    } else if (f.trayAnim === 'fade') {
+      old.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(6px)' }], { duration: 200, easing: 'ease-out', fill: 'forwards' });
+      head.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 120, easing: 'ease-out', fill: 'backwards' });
+      cards.forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(12px) scale(.98)', filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 420, delay: 140 + i * 60, easing: EASE, fill: 'backwards' }));
+      done = 140 + cards.length * 60 + 420;
+    } else if (f.trayAnim === 'morph') {
+      // Everything old fades (the other cards also sink a little); the chosen fan leaves as a flying copy
+      old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-out', fill: 'forwards' });
+      [...old.querySelectorAll('.start')].forEach((el) => {
+        if (!(fromFan && el.contains(fromFan))) el.animate([{ transform: 'none' }, { transform: 'scale(.97)' }], { duration: 220, easing: 'ease-out', fill: 'forwards' });
+      });
+      if (fromFan) fromFan.style.visibility = 'hidden';
+      const toFan = dir === 'fwd' ? nb.querySelector('[data-head-fan] .fan-svg') : nb.querySelector(`[data-game="${s.game}"] .fan-svg`);
+      if (fromFan && toFan) {
+        const B = toFan.getBoundingClientRect();
+        toFan.style.visibility = 'hidden';
+        const padA = +fromFan.dataset.pad, padB = +toFan.dataset.pad, k = +toFan.dataset.w / +fromFan.dataset.w;
+        // A copy with its own clip and mask ids: the original's are hidden with it, and a mask inherits that
+        const prefix = fromFan.querySelector('mask').id.slice(0, -1), fresh = `fly${++fanId}`;
+        const tpl = document.createElement('template');
+        tpl.innerHTML = fromFan.outerHTML.replaceAll(`${prefix}c`, `${fresh}c`).replaceAll(`${prefix}m`, `${fresh}m`);
+        const fly = tpl.content.firstElementChild;
+        // Resting pose, scaled by k on the way, lands exactly on the destination's pose
+        fly.style.cssText = `position:absolute;z-index:11;left:${A.left - appRect.left}px;top:${A.top - appRect.top}px;transform-origin:${padA}px ${padA}px;pointer-events:none`;
+        app.appendChild(fly);
+        const dx = B.left + padB - (A.left + padA), dy = B.top + padB - (A.top + padA);
+        fly.animate([{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${k})` }], { duration: 520, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' })
+          .finished.then(() => { toFan.style.visibility = ''; fly.remove(); });
+      }
+      if (dir === 'fwd') {
+        head.querySelector('.title').animate([{ opacity: 0, transform: 'translateX(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 260, easing: EASE, fill: 'backwards' });
+        head.querySelector('.back').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 260, fill: 'backwards' });
+        cards.forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 200 + i * 60, easing: EASE, fill: 'backwards' }));
+      } else {
+        head.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 180, fill: 'backwards' });
+        cards.forEach((c) => {
+          const mine = c.dataset.game === s.game;
+          // The chosen card's frame is there to catch the fan; the other card fades in beside it
+          (mine ? [...c.querySelectorAll('b, small, .pv-bg')] : [c]).forEach((x) => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: mine ? 280 : 160, easing: 'ease-out', fill: 'backwards' }));
+        });
+      }
+      done = 640;
+    }
+    setTimeout(() => { old.remove(); busy = false; }, done);
+  }
+
+  // Hovering a start shows it, faded, where it will land
+  app.addEventListener('pointerover', (e) => {
+    const b = e.target.closest('[data-start]');
+    const ghost = app.querySelector('[data-ghost]');
+    if (!ghost || s.creating) return;
+    const game = f.games.length === 1 ? 'dota' : s.game;
+    const st = b && STARTS[game].find((x) => x.id === b.dataset.start);
+    const key = st ? `${game}:${st.id}` : '';
+    if (ghost.dataset.key === key) return;
+    ghost.dataset.key = key;
+    ghost.innerHTML = st ? st.cats.map((c) => catCard(c, 'g')).join('') : '';
+  });
+  render();
+});
+
+/* ---------- Pick menus (built from each canvas's id, name, and FILE) ---------- */
+const ACTIONS = [
+  { verb: 'Explore from this', hint: 'New variations in this direction', prompt: (id) => `Explore from ${id} in ${FILE}` },
+  { verb: 'Remix this', hint: 'Fork it and apply your changes', prompt: (id) => `Remix ${id} in ${FILE}:` },
+  { verb: 'Settle on this', hint: 'Build it into Smarf', prompt: (id) => `Settle on ${id} in ${FILE}. Use it as target output and implementation reference. Build it in the codebase's conventions and tech stack.` }
+];
+const menus = [];
+function closeMenus(except) { menus.forEach((m) => { if (m !== except) { m.menu.hidden = true; m.btn.setAttribute('aria-expanded', 'false'); } }); }
+async function copy(text) {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch (e) {}
+  try {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok;
+  } catch (e) { return false; }
+}
+sections.forEach((sec) => {
+  const id = sec.dataset.id;
+  const head = sec.querySelector('.v-head');
+  const btn = head.querySelector('.pick');
+  btn.setAttribute('aria-haspopup', 'true'); btn.setAttribute('aria-expanded', 'false');
+  btn.setAttribute('aria-label', `Pick ${id}: ${sec.dataset.name}`);
+  const menu = document.createElement('div'); menu.className = 'menu'; menu.hidden = true; menu.setAttribute('role', 'menu');
+  const out = document.createElement('div'); out.className = 'copied'; out.hidden = true;
+  ACTIONS.forEach((a) => {
+    const item = document.createElement('button'); item.setAttribute('role', 'menuitem');
+    item.innerHTML = `<b>${a.verb}</b><span>${a.hint}</span>`;
+    item.addEventListener('click', async () => {
+      const text = a.prompt(id);
+      const ok = await copy(text);
+      out.hidden = false; out.innerHTML = '';
+      if (ok) { const c = document.createElement('code'); c.textContent = text; const em = document.createElement('em'); em.textContent = 'Copied'; out.append(c, em); }
+      else { const inp = document.createElement('input'); inp.readOnly = true; inp.value = text; const em = document.createElement('em'); em.textContent = 'Copy this'; out.append(inp, em); inp.focus(); inp.select(); }
+      closeMenus();
+    });
+    menu.appendChild(item);
+  });
+  head.after(menu); menu.after(out);
+  const entry = { btn, menu };
+  menus.push(entry);
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = menu.hidden;
+    closeMenus(entry);
+    menu.hidden = !open; btn.setAttribute('aria-expanded', String(open));
+    if (open) menu.querySelector('button').focus();
+  });
+  menu.addEventListener('click', (e) => e.stopPropagation());
+});
+document.addEventListener('click', () => closeMenus());
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const open = menus.find((m) => !m.menu.hidden);
+  closeMenus();
+  if (open) open.btn.focus();
+});
+
+/* ---------- Minimap ---------- */
+const ul = document.querySelector('.minimap ul');
+const items = sections.map((sec) => {
+  const li = document.createElement('li');
+  const b = document.createElement('button');
+  b.innerHTML = `<span class="line"></span><span class="lbl">${sec.dataset.id} · ${sec.dataset.name}</span>`;
+  b.setAttribute('aria-label', `${sec.dataset.id}: ${sec.dataset.name}`);
+  b.addEventListener('click', () => sec.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  li.appendChild(b); ul.appendChild(li);
+  return li;
+});
+function syncMinimap() {
+  let best = 0, bestD = Infinity;
+  sections.forEach((s, i) => { const d = Math.abs(s.getBoundingClientRect().top - 24); if (d < bestD) { bestD = d; best = i; } });
+  items.forEach((li, i) => li.classList.toggle('active', i === best));
+}
+addEventListener('scroll', syncMinimap, { passive: true });
+syncMinimap();
+</script>
+</body>
+</html>
