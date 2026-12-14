@@ -45,6 +45,14 @@ Makefile      entry points above
 - Keep API and UI in step: response shapes live in `ui/src/types/api.ts`.
 - Never commit `.env` files.
 
+## Assets
+
+- Hero portraits live in `ui/public/heroes/<game>/`; the API stores their paths.
+- Commit images as WebP (`cwebp -q 82`), not PNG; favicons are the exception.
+- Size them 2–3x their display size; boards show portraits small.
+- Refresh Dota portraits with `ui/scripts/dota-portraits.sh [name…]`, then a migration.
+- Deploy the UI before migrating, or new thumbnails 404 until it lands.
+
 ## Verification
 
 Before committing:
